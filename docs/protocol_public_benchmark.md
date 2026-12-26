@@ -1,7 +1,8 @@
 # Protocol: nine-checkpoint public benchmark, RV reference sensitivity and geometry experiments (ACDC)
 
-Version 0.3, 2026-12-26. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.3 revises v0.2 under tasks T12-T20 (approved
-by the research lead on 2026-12-26; v0.2 revised v0.1 under T01-T07; see `NEXT_STEPS.md`). Readiness checklist for the locked
+Version 0.4, 2026-12-26. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.4 revises v0.3 under tasks T21-T30
+(approved by the research lead on 2026-12-26; evidence in `docs/followup_results_T21_T27.md`); v0.3 revised v0.2 under T12-T20,
+v0.2 revised v0.1 under T01-T07; see `NEXT_STEPS.md`. Readiness checklist for the locked
 run: `docs/benchmark_readiness_checklist.md`. The locked evaluation (40 unseen cases) runs only after the
 research lead approves this document and creates the lock file (`configs/public_benchmark_lock.json`; contents in section 0).
 Any edit after locking changes a hash and the code refuses to run; amendments get a new version number and a change-log entry.
@@ -60,6 +61,11 @@ lock; the analysis code never does.
 - Before the locked run: seed-0 predictions on the pilot set must reproduce the 2026-11-29 pilot (done 2026-12-25: 28/30 identical
   masks, the two differences in non-reference frames), and re-scoring saved pilot predictions with the v0.2 code must reproduce
   every v0.1 metric (done 2026-12-26, T09: all 90 pairs, differences only at floating-point rounding).
+- **Repeatability (v0.4, T27; pilot evidence, not a tolerance):** official settings (PyTorch defaults plus
+  `CUBLAS_WORKSPACE_CONFIG=:4096:8`, which MONAI sets on import) remain primary. In a prespecified study of 9 pairs x 5 repeats,
+  official and deterministic settings both gave bit-identical masks; T10 showed 13 of 90 pairs differing between runs on other
+  patients. Whether the locked run uses deterministic settings, and what tolerance applies, is a lead decision
+  (D-geometry-findings (a)); the setting used is recorded in the run manifest.
 
 ## 4. Outcomes (per patient, per checkpoint, per reference set)
 Primary (E): LV, RV and myocardial Dice at ED and ES; RV EF error (prediction - reference, percentage points) against each reference.
@@ -94,6 +100,10 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   triggers), with sensitivity checks at 0.60 and 0.80; "high Dice" = whole-volume Dice >= 0.90 at ED and ES; "family agreement" =
   range of the three family EF errors <= 3 pp; "high reference error" = all three family EF errors > 5 pp in the same direction.
   A flag whose inputs are undefined is undefined, never false. HD95 is reported only as a continuous measure.
+- **Composite flags (v0.4, T21):** a flag that combines conditions (e.g. "accurate EF AND poor basal contour") is evaluated per
+  checkpoint first (three-valued AND), and only then put to the two-of-three vote (joint rule, primary). Voting on each condition
+  separately and combining the patient-level results (separate rule, used in T16) is reported as a secondary analysis with the
+  discrepancies counted; it can flag a patient in whom no single checkpoint satisfies both conditions.
 - Failure: no LV/myocardium found in pass 1, or an empty predicted structure at ED or ES.
 
 ## 6. Analysis
@@ -132,6 +142,11 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   (|EDV error| + |ESV error| - |SV error|); EDV/ESV errors split into a common scale sqrt(rED x rES) that leaves EF unchanged and a
   differential part rES / rED that alone moves EF (EF error = (100 - EF_ref)(1 - rES/rED), checked numerically); (d) within-
   family seed SD against absolute error per patient and outcome, LV and RV separately. No significance testing.
+- **Preprocessing sensitivity (v0.4, T23-T26; descriptive, only if separately approved for the locked cohort):** per family and
+  ventricle, the patient-level distribution (median, IQR, maximum) of the change from baseline, with the crop factor taken as the
+  worst of the four 10 mm shifts per checkpoint and seeds aggregated as the mean of |change|; recurrence = seeds above a
+  threshold (two of three observed); thresholds (5 / 10 EF points; 10 / 20 / 30 ml; 10 / 20 / 30 g) are exploratory. Spread is
+  reported, never only the mean. LV mass is included (ED, 1.05 g/ml, model grid).
 - Outliers: patients beyond 1.5 IQR of the per-family seed-averaged signed error, listed by name in the local outputs only.
 - Diagnosis group shown descriptively (8 per group: too few for subgroup inference).
 - Public reporting: aggregate results only; per-patient tables stay in the local run folders.
@@ -187,14 +202,22 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
      view is preserved; any structure cut by the window edge is reported.
   g. **Native vs model-grid volumetry:** the same prediction measured on the model grid vs after nearest-neighbour restoration to
      the native grid; and reference masks measured natively vs after resampling to the model grid (reference-only effect).
-- **Physical coverage:** the stack covers from the outer edge of the first slab to the outer edge of the last (number of slices x
-  slice spacing; ACDC gives no gap information, so slab thickness = spacing is assumed and stated). The model grid aligns its first
-  slab edge with the native first slab edge and uses round(native coverage / 10 mm) slices, so its coverage can differ by up to
-  5 mm; each condition reports native and model coverage in mm and the difference.
-- **Boundary handling:** no extrapolation beyond the outermost native slice centres; model-grid samples outside the native extent
-  are zero; the 16-slice model input limit (160 mm) is checked and any truncation reported; zero-padded slices are excluded from
-  volumes; for subsampling with an odd number of slices the two offsets cover different extents, reported per offset. Volumes
-  are slice area x slice spacing on the grid where the mask lives, identical for every condition.
+- **Physical coverage (corrected in v0.4, T22):** the stack covers from the outer edge of the first slab to the outer edge of the
+  last (number of slices x slice spacing; ACDC gives no gap information, so slab thickness = spacing is assumed and stated). The
+  model grid aligns its first slab edge with the native first slab edge and uses np.round(native coverage / 10 mm) slices. numpy
+  rounds half to even, so a 5 mm stack of 15 or 19 slices is rounded UP (+5 mm) and one of 17 or 21 slices DOWN (-5 mm); an
+  8 mm stack can differ by up to +-4 mm. Each condition reports native and model coverage in mm and the difference.
+- **Boundary handling (corrected in v0.4, T22; v0.3 wording "samples outside the native extent are zero" was incomplete):** the
+  linear image resampler (a) holds the edge value for model samples between the outermost native slice centre and the outer slab
+  edge, so a model slice centred there is a COPY of the last native slice (8 mm stacks: 2-4 mm of copied data counted on the
+  model grid); (b) returns zero at and beyond the outer slab edge. A model slice centred exactly on the slab edge (5 mm stacks
+  rounded up) is zero-filled or edge-held depending on floating-point rounding (synthetic oblique grids: zero in 25-27 of 40).
+  Consequently the last 5 mm of an odd-count 5 mm stack never reaches the model in either rounding direction. Native slices
+  receiving no prediction after restoration, and the reference volume in them, are reported per condition. The 16-slice model input
+  limit (160 mm) is checked and any truncation reported; zero-padded slices are excluded from volumes; for subsampling with an
+  odd number of slices the two offsets cover different extents, reported per offset. Volumes are slice area x slice spacing on
+  the grid where the mask lives, identical for every condition. Official preprocessing is unchanged; any change is a lead
+  decision (D-geometry-findings (b)).
 
 ## 10. Runtime and storage (measured on the pilot: ~8 s per case per checkpoint, RTX 3090)
 Locked run: 40 cases x 9 checkpoints x ~8 s = ~50 min inference + ~20 min scoring; predictions ~150 MB; nine checkpoints 4.6 GB
@@ -204,6 +227,9 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
 1. ACDC NIfTI are read with identity direction and zero origin (as in the pilot); metrics are unaffected (images and masks share
    the grid) but anatomical orientation is not established, so no regional (septal/free-wall) naming.
 2. RVOT inclusion is not scored automatically; it is represented only by basal-region volume and the most basal RV slice.
+3. Limits of the pilot evidence behind v0.4 (T10, T21-T27): ten previously examined patients (ACDC in-domain for one family);
+   one 5 mm stack and no real 8 mm stack (8 mm results are synthetic or simulated); repeatability on nine pairs that happened not
+   to include any pair that varied in T10; all thresholds exploratory; about 200 descriptive correlations without correction.
 
 ## Change log
 - 0.1 (2026-12-25): first draft.
@@ -217,3 +243,8 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
   expected grid (T12); one complete cohort for reference sensitivity, available-case secondary (T13); descriptive relations
   T16-T18 added to section 6; ACDC access and provenance (T19, section 2); geometry pilot details fixed for T10 (section 9);
   readiness checklist added (T20). Not approved, not locked.
+- 0.4 (2026-12-26, draft for review): composite flags evaluated per checkpoint before the two-of-three vote, separate rule
+  secondary (T21, section 5); coverage and boundary handling corrected (round half to even both ways; edge-held copy vs zero fill;
+  T22, section 9); preprocessing-sensitivity reporting as patient-level spread incl. LV mass (T23-T26, section 6); repeatability
+  evidence and the open settings decision (T27, section 3). Unresolved: D-geometry-findings (a) settings/tolerance, (b) coverage;
+  D-acdc-source; D-refined-labels-permission. Not approved, not locked.

@@ -73,6 +73,11 @@ The locked 50-patient run unpacks its own files from `data/raw/acdc/testing_rema
 | Corrected pilot summaries (protocol v0.2 draft: seed averaging, accounting, exclusive regions, minimum basal slice Dice; original labels only) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/rescore_benchmark.py --run runs/<nine-checkpoint pilot run>` |
 | Overlap vs error, cancellation, ED-ES decomposition, seed variability (T16-T18; original labels; descriptive) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/benchmark_relations.py --run runs/<rescore run>` |
 | Geometry pilot (T10; 10 public pilot cases, 9 checkpoints, one factor at a time; inputs verified against archives) | Completed 2026-12-26 (inference only) | `"$PY" -I scripts/geometry_pilot.py` |
+| Joint vs separate flag votes (T21; saved scores) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/flag_rule_comparison.py --run runs/<rescore run>` |
+| Coverage rounding (T22; synthetic stacks) | Completed 2026-12-26 (no model) | `"$PY" -I scripts/coverage_rounding_check.py` |
+| Geometry follow-up (T23-T26; saved T10 outputs and original masks) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/geometry_followup.py --run runs/<T10 run> --t21 runs/<T21 run>` |
+| Repeatability (T27; prespecified in `docs/repeatability_prespec_T27.md`) | Completed 2026-12-26 (inference only) | `"$PY" -I scripts/repeatability_pilot.py` |
+| Aggregate tables and figures (T28) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/aggregate_figures.py ... --publish` |
 | Full 50-patient ACDC benchmark | Planned; refused by the code until protocol v0.2 is approved and the research lead creates `configs/public_benchmark_lock.json` (protocol, cohort, code, checkpoint, reference and analysis-definition hashes) | `"$PY" -I scripts/public_benchmark.py --set locked` |
 | Controlled geometry experiments with the model | Planned | Protocol section 9 |
 | Blinded physician review | Design only | `docs/physician_review_design.md` |

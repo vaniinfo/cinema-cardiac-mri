@@ -18,6 +18,10 @@ everything else fixed.
   end-diastole. Which slice positions are sampled matters as much as how far apart they are.
 - **The official preparation drops the last 5 mm of that 5 mm stack.** The number of model slices is computed as round(85 mm / 10
   mm), and the rounding rule used rounds 8.5 down to 8. That slice held at most 1.1 ml of the expert's right ventricle in this case.
+  *(Corrected 2026-12-26, T22.)* The rule is round half to even, so it does not always round down. With 15 or 19 slices it rounds
+  up. Even then, on an axis-aligned grid, the extra model slice is centred exactly on the outer edge of the scan and is filled with
+  zeros, so the last 5 mm still never reaches the model. On oblique grids, whether that slice is zero or a copy of the edge slice
+  depends on floating-point rounding. Details: `docs/followup_results_T21_T27.md`.
 - **Measuring on the model's grid or on the scan's grid** made little difference for 10 mm stacks (median about 0 ml). It mattered
   for the 5 mm stack, where up to 9 ml of reference RV volume changed when the expert mask was moved to the model grid.
 - **Re-running the same model on the same input** did not always give bit-identical masks. At the measured frames the volume
@@ -86,7 +90,10 @@ little or fell for the others (e.g. M&Ms-2 LV EDV 6.0 -> 5.0 ml). Largest single
 16 slices. The 5 mm stack (17 slices, 85 mm): the model grid covers 80 mm. One end slice of 5 mm is outside the model grid, so it
 gets no prediction after restoration. It held up to 1.1 ml of expert RV (0 ml LV, 0 ml myocardium). Cause: the slice count is
 `np.round(85 / 10)`, which rounds half to even (8.5 -> 8). For the 5 -> 8 mm simulation, the 8 mm stack is 88 mm and the model
-grid 90 mm (2 mm overhang at the far end, filled with zeros).
+grid 90 mm, with a 2 mm overhang at the far end. ~~filled with zeros~~ *Corrected 2026-12-26 (T22):* the overhang is not zero. The
+last model slice is centred inside the last native slab, so the linear resampler holds the edge value. That model slice is a copy of
+the last native slice, and the model grid counts it over 10 mm instead of 8 mm. The synthetic checks are in
+`docs/followup_results_T21_T27.md` (section T22).
 
 **5 mm stack case study (one patient; three checkpoints per family; change from baseline, scored against the common 5 mm masks).**
 

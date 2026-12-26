@@ -1,7 +1,7 @@
 # Research topics (cardiac cine MRI, CineMA)
 
 Public version. Internal working notes are kept outside this repository. Research prototype; nothing here is clinically
-validated. Last revised 2026-12-26.
+validated. Last revised 2026-12-26 (T30: topics 4, 9 and 11 updated after T21-T27).
 
 ## Where the topics come from
 
@@ -21,7 +21,7 @@ validated. Last revised 2026-12-26.
 | Public benchmark | Implementation check and contour accuracy against expert masks | 10-case ACDC pilot done; 40 more test cases pending download | 5 |
 | Independent clinical evaluation | Agreement with routine report values (RQ1) | Research objective; not reported here | 1 |
 | Physician review | Anatomical character of failures (RQ2, RQ5) | Design (`docs/physician_review_design.md`) | 2, 9 |
-| Geometry experiment | Separate resampling from model error (RQ4) | Label-only round trip done on public data | 4 |
+| Geometry experiment | Separate resampling from model error (RQ4) | Label-only round trip; T10 model pilot (10 public cases); T22-T26 follow-up done | 4, 11 |
 | Exploratory QC | Does disagreement flag unreliable output? (RQ3) | Idea | 3 |
 
 ## Summary
@@ -31,7 +31,8 @@ validated. Last revised 2026-12-26.
 | 1 | Independent head-to-head test of the three released CineMA short-axis families on routine clinical scans | Core study | Research objective |
 | 2 | Why the AI disagrees with the report (base, RV, phase choice, slice spacing) | Core study | Hypothesis; needs blinded expert review |
 | 3 | Can warning signals (model disagreement, coverage flags) predict unreliable results? | Extension | Deferred; describe flags only |
-| 4 | Effect of the 10 mm model grid on thinner clinical slices | Methods | Public-data round trip done |
+| 4 | Effect of the 10 mm model grid on thinner clinical slices | Methods | Public-data pilot done (T10, T22); real 8 mm data not yet examined |
+| 11 | Stability of measurements under harmless-looking preprocessing changes and re-runs | Methods / supporting | Public pilot done (T10, T23-T27); exploratory |
 | 5 | Expand the public ACDC pilot from 10 to 50 cases | Supporting evidence | Approved; data server unreachable so far |
 | 6 | Quality of clinical reports as a reference standard | Limitations | Rule: report values kept as printed; arithmetic inconsistencies flagged |
 | 9 | How often do accurate-looking numbers hide wrong contours? (RQ5) | Part of 2 | Hypothesis |
@@ -83,13 +84,45 @@ validated. Last revised 2026-12-26.
 - **Question (RQ4):** how much do volumes change because the model works on 10 mm slices while clinical scans are often thinner?
 - **Done (public data, no model):** label-only round trip native -> model grid -> native. Lossless for 10 mm ACDC stacks; copied
   slices, a lost end slice and 2-8% volume loss for a 5 mm ACDC stack and synthetic 8 mm phantoms.
+- **Done (public data, with the model; T10, 2026-12-26):** nine checkpoints, ten pilot patients, one factor at a time. See
+  `docs/geometry_pilot_results.md`.
+- **Corrected (T22, synthetic):** the slice count rounds half to even, so it goes up for some stacks and down for others. Either
+  way, the last 5 mm of an odd-count 5 mm stack never reaches the model. For 8 mm stacks, the model grid either counts up to 4 mm
+  of copied edge data or leaves one whole 8 mm slice without a prediction. Which one happens depends only on the slice count.
+- **Open question for clinical 8 mm data (hypothesis only):** how often each case arises, and how much volume sits in the
+  affected slab.
 - **Constraint:** no new restoration method and no change of the model's input spacing without an explicit decision.
+
+## Topic 11. Measurement stability under preprocessing changes and re-runs (added 2026-12-26 after T10, T23-T27)
+
+- **Question:** how much do a patient's volumes and EF move when nothing about the heart changes? Examples are moving the crop
+  window by 1 cm, using a different image interpolator, or simply running the model again.
+- **Public pilot evidence (exploratory; 10 patients):**
+  - the typical patient moves about 1-7 ml and 1-3 EF points;
+  - a few move by more than 10 ml or 5 EF points, almost always in the RV;
+  - the largest changes sit in one basal RV slice and involve no crop-edge contact (T23, T24);
+  - patients whose basal contour already disagrees with the expert tend to be less stable under the crop shift (T25,
+    descriptive);
+  - LV mass moves by at most about 10 g (T26);
+  - run-to-run repeatability: T27.
+- **Why it matters:** a measurement that changes by 10 EF points when the crop moves by 1 cm cannot be relied on for that
+  patient, whatever its average accuracy.
+- **Possible extension (proposal only):** use instability under small perturbations as a candidate warning signal (links to
+  Topic 3). Perturbation-based uncertainty for segmentation is published work that must be found and cited before any claim. It
+  needs a pre-registered design and more patients.
+- **Do not claim:** that instability measures error. The largest changes moved the result towards the expert about as often as
+  away from it.
 
 ## Topic 9. Accurate-looking numbers with wrong contours (RQ5)
 
 - Errors can cancel (an extra basal slice adds volume, a missed apical region removes it), so EF can look right while outlines are
   wrong. Needs blinded reader review on cases where EF agrees well, not only where it disagrees. Do not claim a frequency from a
   handful of cases.
+- **Public pilot evidence (T16, T21, T24):**
+  - accurate EF together with a poor basal RV contour in the same checkpoint was found in 0-3 of 10 patients per family by the
+    stricter joint rule;
+  - when the crop or interpolation changed, EF sometimes moved towards the expert while contour overlap got worse.
+  - Descriptive, ten patients.
 
 ## Topic 5. Expand the public ACDC pilot to 50 cases
 
@@ -138,5 +171,5 @@ validated. Last revised 2026-12-26.
 | "Checkpoint agreement confirms accuracy" | Shared architecture and pre-training | "Checkpoint agreement was evaluated as a candidate quality indicator" |
 | "CineMA matches cardiologists" / "clinically ready" | No comparative design; pilot size | "The pilot identifies limitations requiring larger validation" |
 
-Protocols: `docs/protocol_public_benchmark.md` (public data, draft v0.1, not locked), `docs/protocol_proposal.md` (overall study),
+Protocols: `docs/protocol_public_benchmark.md` (public data, draft v0.4, not approved, not locked), `docs/protocol_proposal.md` (overall study),
 `docs/physician_review_design.md` (design only). Novelty reasoning: `docs/novelty_matrix.md`.

@@ -100,6 +100,74 @@ def coverage(native: Grid, model: Grid, max_slices: int = 16) -> dict:
             "model_overhang_first_mm": lo, "model_overhang_last_mm": hi, "exceeds_16_slices": model.size[2] > max_slices}
 
 
+# ---------- T22: coverage rounding on synthetic stacks (official preprocessing unchanged) ----------
+
+ROUNDING_RULES = ("official", "floor", "ceil")
+
+
+def model_grid_with_rule(native: Grid, centre_lps: np.ndarray, rule: str = "official", dz: float = 10.0) -> Grid:
+    """cinepipe.preprocess.model_grid (z_mode 'resample'); 'floor' / 'ceil' are HYPOTHETICAL slice counts for comparison only.
+
+    'official' calls model_grid itself (numpy round, half to even). The alternatives keep its origin and alignment and change
+    only the number of slices; they are never used for inference.
+    """
+    from cinepipe.preprocess import model_grid
+    g = model_grid(native, centre_lps, spacing=(1.0, 1.0, dz), size_xy=(32, 32), z_mode="resample")
+    if rule == "official":
+        return g
+    ratio = native.size[2] * native.spacing[2] / dz
+    nz = int(math.floor(ratio + 1e-9)) if rule == "floor" else int(math.ceil(ratio - 1e-9))
+    return Grid(g.origin, g.spacing, g.direction, (g.size[0], g.size[1], nz))
+
+
+def coverage_rounding_case(n_slices: int, dz_native: float, rule: str = "official") -> dict:
+    """Synthetic axis-aligned stack: slice count, alignment, boundary fill and restored extent on the model grid.
+
+    Boundary fill: a constant image (100 in every native slice) and a slice-number ramp (k + 1 in slice k) are resampled
+    linearly to the model grid exactly as images are (sitkLinear, default 0); the value in each model slice shows whether a
+    model slice outside the native slab is zero, partly filled or a copy of the edge slice.
+    Restored extent: a mask filling every model slice is restored to the native grid (nearest neighbour, as for predictions);
+    native slices that receive nothing are outside the model extent. Volumes: a cylinder filling every native slice.
+    """
+    from cinepipe.preprocess import _resample, labels_model_to_native, restoration_provenance
+    native = Grid((0.0, 0.0, 0.0), (1.0, 1.0, float(dz_native)), (1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0), (32, 32, n_slices))
+    g = model_grid_with_rule(native, np.array([15.5, 15.5, 0.0]), rule)
+    lo, hi = slab_overhang_mm(native, g)
+    const = np.full(native.size, 100.0, np.float32)
+    ramp = np.broadcast_to(np.arange(1, n_slices + 1, dtype=np.float32), native.size).copy()
+    c_m = from_sitk(_resample(to_sitk(const, native), g, sitk.sitkLinear))[16, 16, :]
+    r_m = from_sitk(_resample(to_sitk(ramp, native), g, sitk.sitkLinear))[16, 16, :]
+    # native slab edges and model slice centres in native index units
+    centres_native_idx = [float(native.physical_to_index(g.index_to_physical([0.0, 0.0, float(k)]))[2]) for k in range(g.size[2])]
+    full = np.ones((*g.size, 1), np.uint8)
+    back = labels_model_to_native(full, native, g, False)[..., 0]
+    covered = back.any(axis=(0, 1))
+    prov = restoration_provenance(native, g)
+    yy, xx = np.meshgrid(np.arange(32), np.arange(32), indexing="ij")
+    disc = ((xx - 15.5) ** 2 + (yy - 15.5) ** 2) <= 10.0 ** 2
+    cyl = np.repeat(disc[:, :, None], n_slices, axis=2)
+    cyl_m = from_sitk(_resample(to_sitk(cyl.astype(np.uint8), native), g, sitk.sitkNearestNeighbor)) > 0
+    cyl_back = labels_model_to_native(cyl_m[..., None].astype(np.uint8), native, g, False)[..., 0] > 0
+    v_native = float(cyl.sum()) * native.voxel_volume_ml()
+    return {
+        "native_slices": n_slices, "native_spacing_mm": dz_native, "rule": rule,
+        "native_coverage_mm": n_slices * dz_native, "ratio_coverage_over_10mm": n_slices * dz_native / 10.0,
+        "model_slices": g.size[2], "model_coverage_mm": g.size[2] * g.spacing[2],
+        "coverage_difference_mm": g.size[2] * g.spacing[2] - n_slices * dz_native,
+        "first_slab_edges_aligned": bool(abs(lo) < 1e-6), "overhang_first_mm": lo, "overhang_last_mm": hi,
+        "last_model_slice_centre_native_index": centres_native_idx[-1],
+        "last_model_slice_constant_value": float(c_m[-1]), "last_model_slice_ramp_value": float(r_m[-1]),
+        "last_native_slice_ramp_value": float(n_slices),
+        "model_slices_zero_filled": int((c_m == 0).sum()),
+        "model_slices_partially_filled": int(((c_m > 0) & (c_m < 100 - 1e-3)).sum()),
+        "native_slices_without_prediction_after_restoration": int((~covered).sum()),
+        "native_mm_without_prediction": float((~covered).sum() * dz_native),
+        "native_slices_outside_model_extent_by_provenance": sum(p["source_slice"] is None for p in prov),
+        "cylinder_native_ml": v_native, "cylinder_model_grid_ml": float(cyl_m.sum()) * g.voxel_volume_ml(),
+        "cylinder_restored_ml": float(cyl_back.sum()) * native.voxel_volume_ml(),
+    }
+
+
 # ---------- label-only phantoms (condition d) ----------
 
 def ellipsoid_volume_ml(a: float, b: float, c: float) -> float:

@@ -104,3 +104,20 @@ Novelty confidence = how confident we are that the specific contribution is not 
 - Strongest defensible novelty claim: "To our knowledge (non-systematic search, December 2026), no study has compared the three
   released CineMA short-axis variants, applied without retraining, on the same independent routine clinical cohort for LV and RV
   volumes, EF and LV mass, nor measured how much their RV error estimates depend on the reference convention."
+
+## Revision 2026-12-26 (T30, after the geometry pilot T10 and follow-ups T21-T27)
+
+No new literature search was made for this revision. The ratings below change only where our own pilot evidence changed
+feasibility or the precise claim. Novelty statements still rest on the non-systematic searches of 2026-12-25.
+
+| Topic | Change | Reason |
+|---|---|---|
+| T4 / RQ4 geometry | Feasibility medium -> **high on public data**; claim narrowed | T10 ran with the model, and T22 checked rounding and boundary fill on synthetic stacks. The defensible claim is narrow: how one released model's official preprocessing treats stack coverage, the slab edge and the crop, and how far that moves measurements. Novelty for the AI 8 -> 10 mm case stays moderate-high but **unverified**: no AI paper on it was found, and the search was not systematic. |
+| New T11 measurement stability (crop, interpolation, re-runs) | Added. Novelty **unknown** (not searched). Feasibility high (public data). Importance moderate. Reviewer risk moderate | Robustness of segmentation to preprocessing and test-time perturbation is a known general topic, which needs a search before any claim. The pilot-specific findings (RV-basal concentration, no edge contact, mixed direction relative to the expert) are descriptive on 10 patients. |
+| T3 / RQ3 failure detection | Unchanged (**defer**); one new candidate signal | T25: instability under a 1 cm crop shift was larger where the basal contour already disagreed with the expert (descriptive, n = 10 per group). This is a hypothesis for a pre-registered study, not evidence of a detector. |
+| T9 / RQ5 accurate EF, wrong contour | Unchanged (merged into T2); method fixed | T21 fixed the counting rule: both conditions must hold in the same checkpoint. The separate rule over-counted one patient in 4 of 18 pilot tables. |
+| T10 RV reference sensitivity | Unchanged; still blocked by permissions | Draft permission request prepared (T29, not sent). |
+
+What would lower these ratings: a published study of CineMA or a comparable released foundation model under crop and
+interpolation perturbation, or of slice-count rounding in 10 mm resampling pipelines. Searching for these is a recommended next step
+(proposal only).

@@ -1,6 +1,6 @@
 # Readiness checklist for the locked public benchmark (T11)
 
-Drafted 2026-12-26 under task T20 with protocol v0.3. **Unapproved and unlocked.** The locked run (40 previously unexamined ACDC
+Drafted 2026-12-26 under task T20 with protocol v0.3; revised 2026-12-26 under T30 with protocol v0.4 draft. **Unapproved and unlocked.** The locked run (40 previously unexamined ACDC
 test patients x nine checkpoints) may start only when every item below is ticked by the research lead. Ticking an item is a
 lead decision. The assistant prepares the evidence but does not tick items.
 
@@ -18,7 +18,8 @@ Status key: DONE = evidence exists in the repository or a local run; OPEN = not 
 | A6 | Reference sensitivity on one complete cohort per outcome; no ranking on an empty cohort; available-case secondary | DONE | T13; T15 tests (errors A and B give zero paired change and no reversal; empty intersection) |
 | A7 | Descriptive relations (overlap vs error, cancellation, ED-ES decomposition, seed variability) defined before locked data | DONE (pilot only) | T16-T18; protocol section 6 |
 | A8 | Re-scoring saved pilot predictions with the current code reproduces earlier metrics | DONE for v0.2 code (T09) | Re-run after any further scoring change |
-| A9 | Re-running inference is not bit-identical on the GPU (T10: 13 of 90 pairs differed in some frame; at reference frames at most 0.44 ml / 0.27 pp). Decide a tolerance or deterministic settings | **LEAD** | D-geometry-findings (a) |
+| A9 | Re-running inference is not always bit-identical on the GPU (T10: 13 of 90 pairs differed in some frame, at reference frames at most 0.44 ml / 0.27 pp). T27 (prespecified; 9 pairs x 5 repeats x 2 settings): fully repeatable, deterministic settings gave identical masks, about 5% slower; but none of the 13 varying pairs was in the subset, so the source of the T10 differences is unresolved. Decide a tolerance, deterministic settings, or a targeted repeat of the 13 pairs | **LEAD** | D-geometry-findings (a); `docs/followup_results_T21_T27.md` T27 |
+| A10 | Composite flags evaluated per checkpoint before the two-of-three vote (joint rule); separate rule secondary with discrepancies counted | DONE (code, pilot) | T21; `joint_and_separate_votes`; tests (split majorities, missing seeds, undefined values); pilot: 4 of 18 tables differ by one patient |
 
 ## B. Inputs
 
@@ -52,7 +53,9 @@ Status key: DONE = evidence exists in the repository or a local run; OPEN = not 
 |---|---|---|---|
 | E1 | Physical coverage, edge handling and the 16-slice limit defined | DONE (design) | Protocol section 9 |
 | E2 | Geometry pilot (T10) on the ten public pilot cases, one factor at a time, run-to-run noise floor measured | DONE (pilot, 2026-12-26) | `docs/geometry_pilot_results.md` |
-| E4 | Coverage rounding: an odd number of 5 mm slices loses one end slice on the model grid (round half to even); check the slice spacing of the locked cohort once downloaded | **LEAD / OPEN** | D-geometry-findings (b) |
+| E4 | Coverage rounding (corrected by T22): np.round rounds half to even, so odd-count 5 mm stacks round up (15, 19 slices) or down (17, 21). In both directions the last 5 mm never reaches the model (outside the grid, or a model slice centred on the scan edge that is zero-filled or edge-held depending on floating-point rounding). v0.3 wording "loses one end slice" was imprecise. Check the slice spacing and count of the locked cohort once downloaded | **LEAD / OPEN** | D-geometry-findings (b); `docs/followup_results_T21_T27.md` T22 |
+| E5 | 8 mm stacks (relevant to non-ACDC data only): the model-grid overhang is a copy of the last slice (not zero), up to +4 mm counted; or one whole 8 mm slice receives no prediction (8 or 13 slices) | OPEN (documented; not in ACDC pilot) | T22 synthetic checks |
+| E6 | Preprocessing sensitivity reported as patient-level spread (median, IQR, maximum, recurrence across seeds), RV-dominated; largest changes basal-slice, no edge contact | DONE (pilot) | T23-T26 |
 | E3 | Decision whether any geometry result changes the locked protocol (e.g. reporting model-grid and scan-grid volumes) | **LEAD** | After review of T10 |
 
 ## F. Run approval

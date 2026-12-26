@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-26 (after tasks T12-T20 and T10). Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-26 (after tasks T21-T30). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -117,6 +117,36 @@ Contributors without that file can use everything below.
   slice of that stack (round half to even). Re-running the same inference is not bit-identical (at most 0.44 ml / 0.27 EF points at
   the reference frames). Details and limits: `docs/geometry_pilot_results.md`.
 
+### Follow-up analyses T21-T30, repeatability and protocol v0.4 draft (2026-12-26; approved by the research lead)
+
+Public ACDC pilot data only (the ten previously examined patients), original labels only. Exploratory. Details:
+`docs/followup_results_T21_T27.md`; aggregate tables and figures in `docs/figures/T28/`.
+
+- **Counting rule for "good EF but poor basal contour" (T21; saved scores).** Requiring both conditions in the same checkpoint,
+  then two of three votes, agreed with the earlier per-condition vote in 14 of 18 tables. In the other 4 it counted one patient
+  fewer. It is now the primary rule.
+- **Slice-count rounding, corrected (T22; synthetic stacks).**
+  - The official rounding goes up for some 5 mm stacks and down for others. In both directions the last 5 mm of an odd-count
+    5 mm stack never reaches the model.
+  - Whether the edge slice is empty or a copy depends on floating-point rounding (empty in 25-27 of 40 oblique test grids).
+  - For 8 mm stacks the extra model slab is a copy of the last slice, not zeros as written before. The earlier statements are
+    corrected and dated.
+- **How much results move under a 1 cm crop shift or a different interpolator (T23-T26; saved outputs, no inference).**
+  - The typical patient moves about 1-7 ml and 1-3 EF points.
+  - The crop shift changed RV EF by more than 5 points in at least one checkpoint for 6 of 10 patients, and in two of three
+    checkpoints of a family for 2 of 10.
+  - The 20 largest changes were all in the right ventricle and sat in one end slice, mostly the basal one. None touched the crop
+    edge. They moved the result towards the expert about as often as away from it.
+  - Patients whose basal contour disagreed more with the expert were less stable under the crop shift (descriptive, 10 patients).
+  - LV mass moved by at most about 10 g.
+- **Repeatability (T27; prespecified and committed before the run; 90 inferences, 0 failures, about 10 min GPU).**
+  - Three patients x three checkpoints x five repeats gave bit-identical masks with official and with deterministic GPU settings.
+  - They were also identical to both earlier runs.
+  - None of the 13 pairs that varied between earlier runs was in this subset, so the source of that variation is still open.
+- **Drafts (T29), not sent:** a request to the ACDC owners about the server outage, and a permission request for the refined RV
+  labels.
+- **Protocol v0.4 draft (T30):** unapproved and unlocked. Research topics, novelty matrix and readiness checklist were revised.
+
 ### Repository preparation for public release (2026-12-26)
 
 - Clinical details are read from a local-only configuration file, never from tracked code. Synthetic examples, data schemas and
@@ -138,11 +168,12 @@ Contributors without that file can use everything below.
 ## Decisions pending (research lead)
 
 Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
-1. D-protocol-v0.2: review protocol v0.3 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
+1. D-protocol-v0.2: review protocol v0.4 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
    locked run (T11) are separate decisions.
-2. D-geometry-findings: a tolerance for run-to-run GPU differences, or deterministic settings; whether the coverage rounding needs
-   any protocol action.
-3. D-acdc-source: what to do while the ACDC server stays down.
+2. D-geometry-findings:
+   - a tolerance for run-to-run GPU differences, deterministic settings, or first a targeted repeat of the 13 pairs that varied;
+   - whether the coverage findings (T22) need protocol or preprocessing action.
+3. D-acdc-source: what to do while the ACDC server stays down (including whether to send the T29 draft).
 4. D-refined-labels-permission and D-license.
 
 ## Limitations
@@ -153,6 +184,6 @@ Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
 
 ## Next step
 
-See `NEXT_STEPS.md`. Stopped for independent review after T12-T20 and T10 (2026-12-26). The locked run needs the data (T08 paused),
-an approved final protocol and a lead-created lock. No training, clinical work, lock creation or access to the 40 locked cases
-happened in this step.
+See `NEXT_STEPS.md`. Stopped for independent review after T21-T30 (2026-12-26). The locked run needs the data (T08 paused),
+an approved final protocol and a lead-created lock. No training, clinical work, downloads, lock creation, external
+correspondence or access to the 40 locked cases happened in this step; T08 stays paused and T11 blocked.

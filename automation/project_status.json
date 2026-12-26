@@ -10,8 +10,8 @@
   },
   "updated": "2026-12-26",
   "research_phase": {
-    "id": "protocol-v0.3-and-geometry-pilot-review-checkpoint",
-    "description": "Lead-approved tasks T12-T20 and T10 done (flag-count and cohort fixes, input verification, regression tests, descriptive relations on the pilot, ACDC access options, protocol v0.3 draft and readiness checklist, geometry pilot on ten public cases). Stopped for independent review; no lock, no locked data, no training, no clinical work."
+    "id": "followups-T21-T30-review-checkpoint",
+    "description": "Lead-approved tasks T21-T30 done on the ten public ACDC pilot cases, original labels: joint flag rule (T21), coverage-rounding correction (T22, synthetic), crop/interpolation sensitivity, largest changes, relations and LV mass from saved T10 outputs (T23-T26), prespecified repeatability study (T27, only new inference), aggregate tables/figures (T28), unsent draft requests (T29), protocol v0.4 draft and revised topics/novelty/checklist (T30). Stopped for independent review."
   },
   "completed_milestones": [
     {
@@ -73,6 +73,11 @@
       "id": "M12-T12-T20-T10",
       "date": "2026-12-26",
       "summary": "Flag counts on the full expected grid; one complete cohort for reference sensitivity; input verification against source archives; 11 regression tests; T16-T18 descriptive relations (saved scores); ACDC access documented; protocol v0.3 draft + readiness checklist; T10 geometry pilot (567 inferences, 0 failures, 62.5 min GPU)."
+    },
+    {
+      "id": "M13-followups-T21-T30",
+      "date": "2026-12-26",
+      "summary": "T21-T30: joint vote rule; coverage rounding corrected (last 5 mm of odd-count 5 mm stacks lost both ways; 8 mm overhang is an edge copy); patient-level geometry sensitivity RV-dominated, basal end slice, no edge contact; LV mass <= ~10 g; repeatability 9 pairs x 5 x 2 settings bit-identical but subset missed T10-varying pairs; protocol v0.4 draft (unapproved, unlocked). docs/followup_results_T21_T27.md"
     }
   ],
   "approved_tasks": [
@@ -100,15 +105,15 @@
   "pending_decisions": [
     {
       "id": "D-protocol-v0.2",
-      "question": "Review protocol v0.3 (draft), the readiness checklist and the pilot evidence; approval, lock creation and T11 are separate decisions."
+      "question": "Review protocol v0.4 (draft), the readiness checklist and the pilot evidence (T10, T16-T18, T21-T27); approval, lock creation and T11 are separate decisions."
     },
     {
       "id": "D-geometry-findings",
-      "question": "Tolerance for run-to-run GPU non-determinism (observed max 0.44 ml / 0.27 pp at reference frames) or deterministic settings; whether coverage rounding (round half to even) needs protocol action."
+      "question": "(a) Tolerance for run-to-run GPU non-determinism (T10 max 0.44 ml / 0.27 pp), deterministic settings (T27: identical, ~5% slower, on 9 never-varying pairs), or a targeted repeat of the 13 varying pairs; (b) action on coverage findings (T22)."
     },
     {
       "id": "D-acdc-source",
-      "question": "While the ACDC server stays down: wait, contact the data owners, or approve a named alternative after licence and integrity checks?"
+      "question": "While the ACDC server stays down: wait, contact the data owners, or approve a named alternative after licence and integrity checks? Includes whether to send the unsent T29 draft to the data owners."
     },
     {
       "id": "D-license",
@@ -161,12 +166,42 @@
       "data": "public (ACDC test 10 patients), original labels",
       "script": "scripts/geometry_pilot.py",
       "status": "complete; 567 inferences, 0 failures; exploratory"
+    },
+    {
+      "id": "20261226_152234_public_benchmark_pilot_flag_rules_T21",
+      "data": "public (ACDC pilot, saved scores)",
+      "script": "scripts/flag_rule_comparison.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261226_152434_coverage_rounding_T22",
+      "data": "synthetic",
+      "script": "scripts/coverage_rounding_check.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261226_152832_geometry_followup_T23_T26",
+      "data": "public (saved T10 outputs, original masks)",
+      "script": "scripts/geometry_followup.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261226_153110_repeatability_T27",
+      "data": "public (3 ACDC pilot patients)",
+      "script": "scripts/repeatability_pilot.py",
+      "status": "complete (90 inferences, 0 failures)"
+    },
+    {
+      "id": "20261226_154500_aggregate_T28",
+      "data": "aggregate of the above",
+      "script": "scripts/aggregate_figures.py",
+      "status": "complete"
     }
   ],
   "tests": {
     "command": "\"$PY\" -m pytest -q",
     "data": "synthetic only",
-    "last_result": "179 passed",
+    "last_result": "199 passed",
     "last_run": "2026-12-26",
     "privacy_check": "passed (scripts/privacy_check.py --all)"
   },
@@ -184,13 +219,23 @@
     "Clinical report values are a numerical reference, not contours.",
     "The model's 10 mm slice grid differs from many clinical stacks; label restoration to thinner slices is approximate.",
     "No basal-slice rule is imposed; published guidance states there is no consensus.",
-    "Not clinically validated; outputs are not clinical measurements."
+    "Not clinically validated; outputs are not clinical measurements.",
+    "T21-T27 evidence: ten previously examined patients; one 5 mm stack, no real 8 mm stack; repeatability subset excluded every pair that varied in T10; thresholds exploratory; many uncorrected descriptive correlations."
   ],
   "next_recommended_actions": [
-    "Independent review of T12-T20 and T10 (protocol v0.3 draft, readiness checklist, docs/geometry_pilot_results.md, T16-T18 section of docs/public_reference_validation.md).",
-    "Lead decisions D-protocol-v0.2, D-geometry-findings and D-acdc-source.",
-    "Clarify refined-label permissions before any RV reference-sensitivity result is published."
+    "Independent review of T21-T30 (docs/followup_results_T21_T27.md, docs/figures/T28/, protocol v0.4 draft, readiness checklist, docs/drafts/).",
+    "Lead decisions D-protocol-v0.2, D-geometry-findings (incl. P-repeat-varying-pairs) and D-acdc-source.",
+    "Clarify refined-label permissions before any RV reference result is published (T29 draft available, not sent)."
   ],
   "task_tracker": "NEXT_STEPS.md",
-  "proposed_tasks": []
+  "proposed_tasks": [
+    {
+      "id": "P-repeat-varying-pairs",
+      "status": "proposed, not approved"
+    },
+    {
+      "id": "P-stability-literature",
+      "status": "proposed, not approved"
+    }
+  ]
 }

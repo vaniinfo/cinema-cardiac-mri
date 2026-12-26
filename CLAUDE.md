@@ -177,6 +177,11 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/benchmark_relations.py --run runs/<rescore run>          # T16-T18 descriptive relations from saved scores; no inference
 "$PY" -I scripts/geometry_pilot.py                                     # T10 geometry pilot, 10 public pilot cases, 9 checkpoints (~1 h GPU)
 "$PY" -I scripts/geometry_pilot.py --summarise runs/<geometry_pilot run>  # summaries only, no inference
+"$PY" -I scripts/flag_rule_comparison.py --run runs/<rescore run>         # T21 joint vs separate votes; no inference
+"$PY" -I scripts/coverage_rounding_check.py                            # T22 coverage rounding, synthetic only
+"$PY" -I scripts/geometry_followup.py --run runs/<T10 run> --t21 runs/<T21 run>   # T23-T26 on saved T10 outputs; no inference
+"$PY" -I scripts/repeatability_pilot.py                                # T27 prespecified repeatability (3 cases x 3 ckpts x 5 x 2 settings)
+"$PY" -I scripts/aggregate_figures.py --t21 .. --t22 .. --t23 .. --t27 .. --publish   # T28 aggregate tables/figures
 ```
 
 ## Environment rules

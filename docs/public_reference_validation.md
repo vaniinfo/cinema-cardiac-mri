@@ -308,3 +308,8 @@ Several routes exist; they answer different questions and none is the only one.
 | Public data closer to our scanner (e.g. the Philips part of M&Ms / M&Ms-2 test sets) | General behaviour of a checkpoint on that kind of data, if split eligibility holds | Anything about a specific patient of ours |
 
 The request to the clinical team for local reference data is kept local.
+
+## Follow-up analyses (T21-T27, 2026-12-26)
+
+Joint versus separate vote rules, coverage rounding, patient-level geometry sensitivity, largest changes, LV mass and a
+prespecified repeatability study: `docs/followup_results_T21_T27.md` (aggregate tables and figures: `docs/figures/T28/`).

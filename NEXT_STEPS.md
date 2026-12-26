@@ -28,16 +28,6 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
-| T21 | Compare joint and separate majority votes. Primary flag requires EF absolute error ≤5 pp AND minimum basal Dice <0.70 in the same checkpoint, then two of three observed votes. Repeat at 0.60 and 0.80. Preserve missingness, report denominators and discrepancies, test split majorities and missing seeds. | 2026-12-26 | Pending | None |
-| T22 | Correct the coverage description. Test rounding up and down on 15, 17, 19 and 21 slices at 5 mm and representative 8 mm stacks. Verify alignment, boundary fill and restored extent with synthetic masks. Preserve official preprocessing. | 2026-12-26 | Pending | None |
-| T23 | Report patient-level crop and interpolation change distributions by family and ventricle. Include median, IQR, maximum, unique patients exceeding 5/10 EF points and 10/20/30 mL, and recurrence across seeds. Define how directions and seeds are aggregated. Thresholds are exploratory. | 2026-12-26 | Pending | Saved pilot outputs |
-| T24 | Investigate largest changes with saved predictions and original expert masks. Check edge contact, phase, region and whether reference agreement improves or worsens. | 2026-12-26 | Pending | T23 and retained masks |
-| T25 | Relate instability to basal disagreement, regional cancellation and ED versus ES cancellation. Keep analyses descriptive. | 2026-12-26 | Pending | T21, T23–T24 and retained outputs |
-| T26 | Extend sensitivity analysis to LV mass using retained myocardial masks. Document phase, density, grid and missingness. | 2026-12-26 | Pending | Retained masks |
-| T27 | Limited repeatability study only. Prespecify a small pilot subset and fixed checkpoints before running. Repeat 3–5 times each under official and deterministic settings. Keep official baseline primary. Record settings, runtime, failures, mask agreement and measurement variation. Avoid universal tolerance claims. | 2026-12-26 | Pending | T21–T22 checks, verified inputs and passing tests |
-| T28 | Generate reproducible aggregate tables and figures with patient denominators, missingness, units and exploratory labels. Keep patient images and individual results local. | 2026-12-26 | Pending | Available T21–T27 results |
-| T29 | Draft requests for official ACDC access and refined RV label permission. Do not send. | 2026-12-26 | Pending | None |
-| T30 | Revise research questions, novelty assessment, protocol v0.4 and readiness checklist. Document limitations and unresolved decisions. Leave draft unapproved and unlocked. | 2026-12-26 | Pending | T21–T29 findings and blockers |
 | T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
@@ -45,12 +35,14 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 ## In progress
 
-None. Stopped for independent review after T12-T20 and T10 (2026-12-26).
+None. Stopped for independent review after T21-T30 (2026-12-26).
 
 ## Proposed (not approved)
 
 | ID | Proposal | Source |
 |---|---|---|
+| P-repeat-varying-pairs | Targeted repeatability on the 13 pilot pairs that differed between the 2026-12-25 run and T10 (official vs deterministic settings), to find whether and where run-to-run differences recur | T27 (subset missed them); prespecification forbids extending T27 without a new decision |
+| P-stability-literature | Literature search on segmentation robustness to preprocessing / test-time perturbation and on slice-count rounding in resampling pipelines, before any novelty claim for topic 11 | T30 novelty revision |
 | P-research-topics | Further research topics and their novelty assessment | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_proposal.md`. None of these run until approved. |
 
 ## Completed
@@ -85,6 +77,16 @@ None. Stopped for independent review after T12-T20 and T10 (2026-12-26).
 | T19 | ACDC access options, provenance and outstanding permissions documented; no downloads, no retries | 2026-12-26 | `docs/acdc_access.md` |
 | T20 | Protocol v0.3 drafted (**unapproved, unlocked**) and readiness checklist for the locked run | 2026-12-26 | `docs/protocol_public_benchmark.md`, `docs/benchmark_readiness_checklist.md` |
 | T10 | Limited public geometry pilot: ten pilot cases, nine checkpoints, original labels; baseline re-run; nearest interpolation; +-10 mm crop shifts; 5 mm case study (even/odd subsampling, 5->8 mm simulation); native vs model-grid volumes; coverage and edges; label-only phantoms. 567 inferences, 0 failures, 62.5 min GPU inference | 2026-12-26 | `docs/geometry_pilot_results.md` |
+| T21 | Joint (same-checkpoint) vs separate majority votes for EF within 5 pp AND min basal Dice < 0.70 (0.60/0.80): separate rule reproduces T16; joint rule removes one patient in 4 of 18 tables, never adds; no missing seeds in the pilot (missingness tested synthetically). Joint rule made primary in protocol v0.4. Saved scores, no inference | 2026-12-26 | `docs/followup_results_T21_T27.md`; `scripts/flag_rule_comparison.py`; tests `tests/test_t21_joint_votes.py` |
+| T22 | Coverage description corrected: half-to-even rounds 15/19 slices up and 17/21 down; last 5 mm lost in both directions (outside grid, or edge model slice zero-filled/edge-held depending on floating-point rounding: zero in 25-27 of 40 oblique grids); 8 mm overhang is an edge copy, not zero. Synthetic only; official preprocessing unchanged; T10 doc and checklist corrected (dated) | 2026-12-26 | `docs/followup_results_T21_T27.md`; `scripts/coverage_rounding_check.py`; tests `tests/test_t22_coverage_rounding.py` |
+| T23 | Patient-level crop (worst of four directions) and interpolation change distributions by family and ventricle: medians ~1-7 ml and 1-3 EF points; RV dominates; crop changed RV EF > 5 points in at least one seed for 6 of 10 patients, 2 of 10 in >= 2 of 3 seeds. Aggregation rules defined in code before reading results; thresholds exploratory. No inference | 2026-12-26 | `docs/followup_results_T21_T27.md`; `scripts/geometry_followup.py`; tests `tests/test_geometry_followup.py` |
+| T24 | Ten largest volume and ten largest EF changes: all RV, 3-4 patients, no edge contact, change concentrated in one end slice (mostly basal); agreement with the expert improved about as often as it worsened. Saved predictions and original masks | 2026-12-26 | same |
+| T25 | Instability vs basal disagreement, regional and ED-ES cancellation (Spearman, n = 10 per group, descriptive): crop EF instability larger where min basal Dice lower in all six groups (-0.38 to -0.72); others weak or inconsistent; groups < 3 patients suppressed in public tables | 2026-12-26 | same |
+| T26 | LV mass sensitivity (ED, 1.05 g/ml, model grid): crop median 1.2-1.8 g, interpolation 1.6-4.0 g, no patient > 10 g; mass defined in 90/90 pairs per condition; grid effects <= 3.4 g | 2026-12-26 | same |
+| T27 | Prespecified repeatability (prespec commit b0dd7cd before the run): 3 patients x 3 seed-0 checkpoints x 5 repeats x official/deterministic = 90 inferences, 0 failures, ~10 min GPU. All repeats bit-identical in both settings, and identical to T10 and 2026-12-25 predictions; deterministic ~5% slower. None of the 13 pairs that varied in T10 was in the subset, so their cause is unresolved. MONAI sets CUBLAS_WORKSPACE_CONFIG in every run | 2026-12-26 | `docs/repeatability_prespec_T27.md`, `docs/followup_results_T21_T27.md`; `scripts/repeatability_pilot.py` |
+| T28 | Aggregate tables and figures (denominators, missingness, units, exploratory labels; no IDs or per-patient values; groups < 3 suppressed) | 2026-12-26 | `docs/figures/T28/`; `scripts/aggregate_figures.py` |
+| T29 | Draft requests for official ACDC access and refined RV label permission. **Not sent**; recipients' addresses not verified; sender details left as placeholders | 2026-12-26 | `docs/drafts/` |
+| T30 | Research topics (topic 11 added; 4 and 9 updated), novelty matrix revision, protocol **v0.4 draft (unapproved, unlocked)**, readiness checklist (A9, A10, E4-E6), limitations and unresolved decisions | 2026-12-26 | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_public_benchmark.md`, `docs/benchmark_readiness_checklist.md` |
 
 ## Deferred
 
@@ -98,8 +100,8 @@ None. Stopped for independent review after T12-T20 and T10 (2026-12-26).
 
 | ID | Question |
 |---|---|
-| D-protocol-v0.2 | Review the v0.3 draft (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
-| D-geometry-findings | After T10: (a) accept run-to-run GPU non-determinism with a stated tolerance (observed at most 0.44 ml / 0.27 pp at reference frames), or require deterministic inference settings for the locked run; (b) whether the coverage rounding (round half to even drops one 5 mm end slice of an odd 5 mm stack) needs any protocol action. (b) affects only stacks whose spacing is not 10 mm; the slice spacing of the 40 locked patients is unknown until they are downloaded. |
-| D-acdc-source | If the ACDC server stays down: wait, or approve a named alternative source after a licence check? |
+| D-protocol-v0.2 | Review the v0.4 draft (supersedes v0.3) (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18/T21-T27 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
+| D-geometry-findings | After T10, T22 and T27: (a) accept run-to-run GPU non-determinism with a stated tolerance (T10: at most 0.44 ml / 0.27 pp at reference frames), require deterministic settings (T27: identical results, about 5% slower, on 9 pairs that never varied), or first approve a targeted repeat of the 13 pairs that varied (P-repeat-varying-pairs); (b) coverage: the last 5 mm of an odd-count 5 mm stack never reaches the model, and 8 mm stacks gain an edge copy or lose a whole slice depending on slice count (T22). Any protocol or preprocessing action? The slice spacing of the 40 locked patients is unknown until downloaded. |
+| D-acdc-source | If the ACDC server stays down: wait, approve sending the T29 draft to the data owners, or approve a named alternative source after a licence check? |
 | D-license | Which licence for this repository's own code and documentation, once ownership is confirmed? |
-| D-refined-labels-permission | Usage and publication permission for the refined ACDC RV labels (no licence file published)? |
+| D-refined-labels-permission | Usage and publication permission for the refined ACDC RV labels (no licence file published)? Approve sending the T29 draft request? |

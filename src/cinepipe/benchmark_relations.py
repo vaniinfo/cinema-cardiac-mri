@@ -130,6 +130,75 @@ def ef_vs_poor_local_crosstab(flags: pd.DataFrame, pids: list[str], families: li
     return pd.DataFrame(rows)
 
 
+# ---------- T21: joint versus separate majority votes ----------
+
+def tri_and(a, b):
+    """Three-valued AND (True / False / None = undefined): False if either is False; True if both True; else None."""
+    if a is False or b is False:
+        return False
+    if a is True and b is True:
+        return True
+    return None
+
+
+def joint_and_separate_votes(flags: pd.DataFrame, pids: list[str], families: list[str], ventricles=("LV", "RV"),
+                             seeds=SEEDS, threshold_cols: list[str] | None = None) -> pd.DataFrame:
+    """Per family x ventricle x threshold x patient: the "EF within 5 points AND poor basal contour" flag by two rules.
+
+    joint (T21 primary):  per checkpoint, accurate_ef AND poor_local (three-valued), then 2-of-3 observed votes; the two
+                          conditions must hold IN THE SAME CHECKPOINT.
+    separate (T16 rule):  2-of-3 vote on accurate_ef, 2-of-3 vote on poor_local, then AND of the two patient-level results;
+                          the two majorities may come from different checkpoints.
+    Missing seeds are missing votes for both rules (never positive or negative); undefined per-checkpoint values stay None.
+    """
+    if threshold_cols is None:
+        threshold_cols = [f"poor_local_{int(round(t * 100))}" for t in
+                          sorted([AD["poor_local_min_basal_slice_dice"], *AD["poor_local_sensitivity_thresholds"]])]
+    idx = {(r["family"], int(r["seed"]), r["case"], r["ventricle"]): r for r in flags.to_dict("records")}
+    rows = []
+    for fam in families:
+        for ven in ventricles:
+            for th in threshold_cols:
+                for case in pids:
+                    cell = [idx.get((fam, s, case, ven)) for s in seeds]
+                    acc = [None if c is None else c.get("accurate_ef") for c in cell]
+                    poor = [None if c is None else c.get(th) for c in cell]
+                    acc = [None if (isinstance(v, float) and math.isnan(v)) else v for v in acc]
+                    poor = [None if (isinstance(v, float) and math.isnan(v)) else v for v in poor]
+                    acc = [None if v is None else bool(v) for v in acc]
+                    poor = [None if v is None else bool(v) for v in poor]
+                    joint_ck = [tri_and(a, p) for a, p in zip(acc, poor)]
+                    joint = majority_vote(joint_ck, len(seeds))
+                    sep = tri_and(majority_vote(acc, len(seeds)), majority_vote(poor, len(seeds)))
+                    rows.append({"family": fam, "ventricle": ven, "poor_local_threshold": int(th.rsplit("_", 1)[1]) / 100,
+                                 "case": case, "n_seeds_observed": sum(c is not None for c in cell),
+                                 "n_joint_votes_defined": sum(v is not None for v in joint_ck),
+                                 "joint_positive_votes": sum(v is True for v in joint_ck),
+                                 "joint_negative_votes": sum(v is False for v in joint_ck),
+                                 "joint": _state(joint), "separate": _state(sep), "agree": _state(joint) == _state(sep)})
+    return pd.DataFrame(rows)
+
+
+def joint_vs_separate_summary(v: pd.DataFrame) -> pd.DataFrame:
+    """Counts per family x ventricle x threshold: each rule's positive / negative / indeterminate patients, the 3 x 3
+    cross-tabulation and the discrepancies. Denominator = every expected patient."""
+    rows = []
+    states = ("positive", "negative", "indeterminate")
+    for (fam, ven, th), g in v.groupby(["family", "ventricle", "poor_local_threshold"], sort=False):
+        row = {"family": fam, "ventricle": ven, "poor_local_threshold": th, "n_patients": len(g),
+               "patients_with_missing_seed": int((g.n_seeds_observed < len(SEEDS)).sum()),
+               "patients_with_undefined_joint_vote": int((g.n_joint_votes_defined < g.n_seeds_observed).sum())}
+        for rule in ("joint", "separate"):
+            for s in states:
+                row[f"{rule}_{s}"] = int((g[rule] == s).sum())
+        for a in states:
+            for b in states:
+                row[f"joint_{a[:3]}__separate_{b[:3]}"] = int(((g.joint == a) & (g.separate == b)).sum())
+        row["discrepant_patients"] = int((~g.agree).sum())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 # ---------- T17 ----------
 
 def regional_cancellation(seg: pd.DataFrame, reference: str = "original") -> pd.DataFrame:
