@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-26 (after tasks T01-T09). Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-26 (after tasks T12-T20 and T10). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -90,6 +90,33 @@ Contributors without that file can use everything below.
 - `docs/protocol_public_benchmark.md` is now **v0.2, a draft for review: not approved, not locked.**
 - Data download retried (T08): the official ACDC server was still unreachable.
 
+### Protocol v0.3 draft, descriptive relations and geometry pilot (2026-12-26; tasks T12-T20 and T10, approved by the research lead)
+
+- **Code fixes (T12-T15).** Patient flag counts now cover every expected patient x family x ventricle (missing or failed results
+  stay in the denominator as indeterminate). The RV reference comparison uses one patient set that is complete in every family
+  under both references (available-case results secondary; no ranking on an empty set). Unpacked inputs are verified file by file
+  against their source archives before any inference, or freshly unpacked into a new folder and verified (the ten pilot folders
+  matched). 11 regression tests added, including the lead's specified cases. On the pilot, the corrected flag counts are unchanged
+  (nothing was missing).
+- **How contours, volume errors and seeds relate (T16-T18; saved scores, no inference; ten patients; descriptive).** Accurate EF
+  can coexist with a poor basal contour in every family (EF within 5 points but minimum basal slice Dice < 0.70: LV 1 patient per
+  family; RV 0, 4 and 2 patients in the ACDC, M&Ms and M&Ms-2 families). Every patient with an RV EF error above 5 points also had
+  a poor basal RV contour. Slice errors cancel along the stack (median 13-46% of the summed slice error) and between ED and ES;
+  proportional EDV/ESV errors leave EF unchanged. Seed spread was mostly well below the error against the reference. Details:
+  `docs/public_reference_validation.md`.
+- **ACDC access (T19).** The official server is the only route the protocol names; it and the challenge website were unreachable.
+  A Kaggle re-upload has an inconsistent licence label and unverifiable provenance. CineMA's preprocessed Hugging Face copy is
+  unsuitable: its crop uses the expert LV mask. No download was made. `docs/acdc_access.md`.
+- **Protocol v0.3 and readiness checklist (T20)**: `docs/protocol_public_benchmark.md` is now **v0.3, a draft for review: not
+  approved, not locked**; `docs/benchmark_readiness_checklist.md` lists what must be true before the locked run.
+- **Geometry pilot (T10; ten public pilot cases; nine checkpoints; 567 inferences, 0 failures, 62.5 min GPU on an RTX 3090).**
+  Moving the crop window by 10 mm changed average volumes little (LV 0.5-1.7 ml, RV 0.8-3.7 ml mean absolute) but single
+  checkpoint-patient results by up to 34 ml (RV EDV) or 13 EF points. Nearest-neighbour instead of linear image resampling shifted
+  volumes systematically (M&Ms family RV EDV -8.9 ml on average). On the one 5 mm stack, even vs odd slice subsampling moved volumes
+  in opposite directions, including the expert reference itself (+-2% LV, +-3.7% RV EDV). The official preprocessing drops one end
+  slice of that stack (round half to even). Re-running the same inference is not bit-identical (at most 0.44 ml / 0.27 EF points at
+  the reference frames). Details and limits: `docs/geometry_pilot_results.md`.
+
 ### Repository preparation for public release (2026-12-26)
 
 - Clinical details are read from a local-only configuration file, never from tracked code. Synthetic examples, data schemas and
@@ -104,17 +131,19 @@ Contributors without that file can use everything below.
 ## Blockers
 
 - The official ACDC data server (humanheart-project.creatis.insa-lyon.fr) was unreachable for all 18 download attempts between
-  2026-12-25 21:55 and 2026-12-26 00:51, and again for all 6 attempts on 2026-12-26 between 09:09 and 09:36 (T08). The 40 remaining
-  test patients are not downloaded. `scripts/fetch_acdc_testing.py` can be rerun; no alternative source will be used without
-  approval.
+  2026-12-25 21:55 and 2026-12-26 00:51, and again for all 6 attempts on 2026-12-26 between 09:09 and 09:36 (T08). T08 is now
+  paused by the lead's decision; the 40 remaining test patients are not downloaded. Options: `docs/acdc_access.md`. No
+  alternative source will be used without approval.
 
 ## Decisions pending (research lead)
 
 Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
-1. Review protocol v0.2 (draft) and the corrected pilot summaries; approve it and create the lock.
-2. Approve the revised geometry design (protocol section 9) before any model-sensitivity run (T10).
-3. What to do if the ACDC server stays down.
-4. Usage and publication permission for the refined RV labels; a licence for this repository.
+1. D-protocol-v0.2: review protocol v0.3 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
+   locked run (T11) are separate decisions.
+2. D-geometry-findings: a tolerance for run-to-run GPU differences, or deterministic settings; whether the coverage rounding needs
+   any protocol action.
+3. D-acdc-source: what to do while the ACDC server stays down.
+4. D-refined-labels-permission and D-license.
 
 ## Limitations
 
@@ -124,6 +153,6 @@ Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
 
 ## Next step
 
-See `NEXT_STEPS.md` for every task by status. Stopped at the review checkpoint after T01-T09: protocol v0.2 needs the research
-lead's review before any lock, the locked run needs the data (server down), and geometry model runs need approval of the design.
-No new inference, training or clinical work was done in this step.
+See `NEXT_STEPS.md`. Stopped for independent review after T12-T20 and T10 (2026-12-26). The locked run needs the data (T08 paused),
+an approved final protocol and a lead-created lock. No training, clinical work, lock creation or access to the 40 locked cases
+happened in this step.

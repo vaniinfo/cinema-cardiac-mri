@@ -212,18 +212,65 @@ def checkpoint_flags(fn: pd.DataFrame, seg: pd.DataFrame, reference: str = "orig
     return pd.DataFrame(rows)
 
 
-def patient_flag_counts(flags: pd.DataFrame, flag_cols: list[str], seeds=SEEDS) -> pd.DataFrame:
-    """Per family x ventricle: patients positive / negative / indeterminate for each flag (2-of-3 observed-vote rule)."""
+def model_family_seed(model: str) -> tuple[str, int]:
+    """'mnms2_sax_1' -> ('M&Ms-2', 1)."""
+    prefix, seed = model.rsplit("_sax_", 1)
+    return {"acdc": "ACDC", "mnms": "M&Ms", "mnms2": "M&Ms-2"}[prefix], int(seed)
+
+
+def patient_flag_votes(flags: pd.DataFrame, flag_cols: list[str], pids: list[str], families: list[str],
+                       ventricles=("LV", "RV"), seeds=SEEDS, pair_status: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Patient-level flag (2-of-3 observed votes) on the full expected patient x family x ventricle grid (T12).
+
+    v0.2 as first written grouped the observed flag rows, so a patient whose three checkpoints all failed, or a family with no
+    rows at all, silently dropped out of the denominator. Now every expected cell is present: missing or failed seeds are
+    missing votes (never positive or negative), and a cell with no observed seed is indeterminate. `pair_status` (from
+    `account_pairs`) adds how many of the cell's seeds failed or are missing.
+    """
+    status = {}
+    if pair_status is not None and not pair_status.empty:
+        for r in pair_status.itertuples():
+            status[(*model_family_seed(r.model), r.case)] = r.status
+    idx = {}
+    if not flags.empty:
+        for r in flags.to_dict("records"):
+            idx[(r["family"], int(r["seed"]), r["case"], r["ventricle"])] = r
     rows = []
-    for (fam, ven), g in flags.groupby(["family", "ventricle"]):
+    for fam in families:
+        for ven in ventricles:
+            for case in pids:
+                cell = [idx.get((fam, s, case, ven)) for s in seeds]
+                st = [status.get((fam, s, case), "observed" if cell[i] is not None else "missing") for i, s in enumerate(seeds)]
+                row = {"family": fam, "ventricle": ven, "case": case,
+                       "n_seeds_observed": sum(c is not None for c in cell),
+                       "n_seeds_failed": st.count("failed"), "n_seeds_missing": st.count("missing")}
+                for f in flag_cols:
+                    row[f] = majority_vote([None if c is None else c.get(f) for c in cell], len(seeds))
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def patient_flag_counts(flags: pd.DataFrame, flag_cols: list[str], pids: list[str] | None = None,
+                        families: list[str] | None = None, ventricles=("LV", "RV"), seeds=SEEDS,
+                        pair_status: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Per family x ventricle: patients positive / negative / indeterminate for each flag, over ALL expected patients (T12).
+
+    pids / families default to those present in `flags` (only for backward compatibility; callers should pass the expected
+    cohort and families so that absent ones count as indeterminate).
+    """
+    pids = sorted(flags.case.unique()) if pids is None else list(pids)
+    families = sorted(flags.family.unique()) if families is None else list(families)
+    votes = patient_flag_votes(flags, flag_cols, pids, families, ventricles, seeds, pair_status)
+    rows = []
+    for (fam, ven), g in votes.groupby(["family", "ventricle"], sort=False):
         for f in flag_cols:
-            res = []
-            for case, gc in g.groupby("case"):
-                by = dict(zip(gc.seed, gc[f]))
-                res.append(majority_vote([by.get(s) for s in seeds], len(seeds)))
+            res = g[f].tolist()
             rows.append({"family": fam, "ventricle": ven, "flag": f, "n_patients": len(res),
                          "positive": sum(r is True for r in res), "negative": sum(r is False for r in res),
-                         "indeterminate": sum(r is None for r in res)})
+                         "indeterminate": sum(r is None for r in res),
+                         "patients_no_observed_seed": int((g.n_seeds_observed == 0).sum()),
+                         "patients_with_failed_seed": int((g.n_seeds_failed > 0).sum()),
+                         "patients_with_missing_seed": int((g.n_seeds_missing > 0).sum())})
     return pd.DataFrame(rows)
 
 
@@ -240,21 +287,67 @@ def error_columns(fn: pd.DataFrame) -> pd.DataFrame:
     return fn
 
 
-def reference_sensitivity(fpt: pd.DataFrame, outcomes: list[str], a: str = "original", b: str = "refined_rv") -> pd.DataFrame:
-    """T05 framing: how much each family's primary absolute error and the family ranking change between two references."""
+def _usable(fpt: pd.DataFrame) -> pd.DataFrame:
+    return fpt[fpt.complete & fpt.mean_abs_over_seeds.apply(_finite)]
+
+
+def complete_cohort(fpt: pd.DataFrame, outcome: str, families: list[str], refs: tuple[str, ...], pids: list[str]) -> list[str]:
+    """Patients with a complete (all seeds) finite value for `outcome` in EVERY family under EVERY reference."""
+    g = _usable(fpt[fpt.outcome == outcome])
+    have = set(zip(g.reference, g.family, g.case))
+    return [p for p in pids if all((r, f, p) in have for r in refs for f in families)]
+
+
+def reference_sensitivity(fpt: pd.DataFrame, outcomes: list[str], a: str = "original", b: str = "refined_rv",
+                          families: list[str] | None = None, pids: list[str] | None = None) -> pd.DataFrame:
+    """How much each family's primary absolute error, and the family ranking, change between two references (T05, T13).
+
+    Primary analysis (`analysis` = complete_cohort): ONE patient set per outcome, complete in every family under both
+    references, used for every mean, change and ranking, so no family or reference is compared on different patients. n and
+    the number excluded are reported. No ranking is formed on an empty cohort (ranks and ranking_changed left empty).
+    Secondary (`analysis` = available_case): each family x reference mean over its own complete patients; change over the
+    patients that family has under both references. Shown only to make the effect of unequal patient sets visible.
+    """
+    families = sorted(fpt.family.unique()) if families is None else list(families)
+    pids = sorted(fpt.case.unique()) if pids is None else list(pids)
     rows = []
     for out in outcomes:
-        g = fpt[(fpt.outcome == out) & fpt.complete]
+        g = _usable(fpt[(fpt.outcome == out) & fpt.reference.isin([a, b])])
         piv = g.pivot_table(index=["family", "case"], columns="reference", values="mean_abs_over_seeds")
-        if a not in piv or b not in piv:
-            continue
-        d = (piv[b] - piv[a]).dropna()
-        means = piv.groupby(level="family")[[a, b]].mean()
-        ra, rb = means[a].rank(), means[b].rank()
-        for fam, dd in d.groupby(level="family"):
-            ci = bootstrap_ci(dd)
-            rows.append({"outcome": out, "family": fam, "n_patients": len(dd), f"abs_error_{a}": means.loc[fam, a],
-                         f"abs_error_{b}": means.loc[fam, b], "mean_change": dd.mean(),
-                         "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}", f"rank_{a}": ra[fam], f"rank_{b}": rb[fam],
-                         "ranking_changed": bool((ra != rb).any())})
+        for ref in (a, b):
+            if ref not in piv:
+                piv[ref] = np.nan
+        # primary: one complete cohort
+        coh = complete_cohort(fpt, out, families, (a, b), pids)
+        base = {"outcome": out, "n_patients_expected": len(pids), "n_cohort": len(coh), "n_excluded": len(pids) - len(coh)}
+        if coh:
+            sub = piv[piv.index.get_level_values("case").isin(coh)]
+            means = sub.groupby(level="family")[[a, b]].mean().reindex(families)
+            ra, rb = means[a].rank(method="min"), means[b].rank(method="min")
+            changed = bool((ra != rb).any())
+        for fam in families:
+            row = {"analysis": "complete_cohort", **base, "family": fam}
+            if coh:
+                dd = (sub.loc[fam][b] - sub.loc[fam][a]) if fam in sub.index.get_level_values("family") else pd.Series(dtype=float)
+                ci = bootstrap_ci(dd)
+                row.update({f"abs_error_{a}": means.loc[fam, a], f"abs_error_{b}": means.loc[fam, b],
+                            "n_paired": len(dd), "mean_change": dd.mean(), "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}",
+                            f"rank_{a}": ra[fam], f"rank_{b}": rb[fam], "ranking_changed": changed})
+            else:
+                row.update({f"abs_error_{a}": np.nan, f"abs_error_{b}": np.nan, "n_paired": 0, "mean_change": np.nan,
+                            "ci95": None, f"rank_{a}": None, f"rank_{b}": None, "ranking_changed": None,
+                            "note": "no ranking: empty complete cohort"})
+            rows.append(row)
+        # secondary: available cases (unequal patient sets; never the basis of a ranking claim)
+        means_av = piv.groupby(level="family")[[a, b]].mean().reindex(families)
+        ra_av, rb_av = means_av[a].rank(method="min"), means_av[b].rank(method="min")
+        for fam in families:
+            fp = piv.loc[fam] if fam in piv.index.get_level_values("family") else pd.DataFrame(columns=[a, b])
+            dd = (fp[b] - fp[a]).dropna()
+            rows.append({"analysis": "available_case", "outcome": out, "n_patients_expected": len(pids), "family": fam,
+                         f"n_{a}": int(fp[a].notna().sum()), f"n_{b}": int(fp[b].notna().sum()), "n_paired": len(dd),
+                         f"abs_error_{a}": means_av.loc[fam, a], f"abs_error_{b}": means_av.loc[fam, b],
+                         "mean_change": dd.mean() if len(dd) else np.nan,
+                         f"rank_{a}": None if pd.isna(ra_av[fam]) else ra_av[fam], f"rank_{b}": None if pd.isna(rb_av[fam]) else rb_av[fam],
+                         "note": "secondary; patient sets differ between families and references"})
     return pd.DataFrame(rows)

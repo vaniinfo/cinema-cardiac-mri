@@ -1,6 +1,6 @@
 # Next steps (public task tracker)
 
-Last updated: 2026-12-26. Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-26 (after T12-T20 and T10). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
 
 This file tracks every public research and development task by status. It is updated at the end of every substantial task
 (see "Session workflow" in `CLAUDE.md`), together with `STATUS.md`, `HANDOFF.md` and `automation/project_status.json`.
@@ -26,24 +26,14 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
-| T12 | Correct patient_flag_counts using the expected patient × family × ventricle grid. Retain failures and count fully missing families as indeterminate. Require two observed matching votes out of three. | 2026-12-26 | Pending | None |
-| T13 | For each outcome in reference_sensitivity, use one complete patient cohort across all families and both references for means, changes and rankings. Report n and exclusions. Available-case results are secondary. No ranking on an empty intersection. Synthetic references only. | 2026-12-26 | Pending | None |
-| T14 | Verify extracted inputs against locked source archives before inference or freshly extract into an isolated directory and verify. Never trust an existing directory alone. Develop with synthetic fixtures only. | 2026-12-26 | Pending | None |
-| T15 | Add regression tests for T12–T14. Include one family with three passes and another entirely missing. Test original/refined errors A (1/1, 9/missing), B (2/2 on first case only), expecting zero paired change and no reversal. Include empty intersection and clean, stale, altered and partial inputs. Run targeted tests and full suite. | 2026-12-26 | Pending | T12–T14 |
-| T16 | Relate whole-volume Dice, minimum basal Dice and HD95 to absolute EF, EDV and ESV errors. Cross-tabulate EF error ≤5 percentage points against basal Dice <0.70, varying cutoff to 0.60 and 0.80. Report patient counts by family and ventricle using the two-of-three rule, including indeterminate outcomes. | 2026-12-26 | Pending | T15 passing |
-| T17 | Quantify cancellation of signed slice errors across basal, mid and apical regions at ED and ES. Separate ED–ES cancellation in stroke volume from proportional EDV and ESV errors preserving EF. | 2026-12-26 | Pending | T15 passing |
-| T18 | Compare within-family seed variability with absolute error against the original reference by patient and outcome, separately for LV and RV. Descriptive only. | 2026-12-26 | Pending | T15 passing |
-| T19 | Investigate legitimate ACDC access options and terms. Document provenance and outstanding permissions. No downloads or further retry loops. | 2026-12-26 | Pending | None |
-| T20 | Draft protocol v0.3 and readiness checklist covering corrected statistics, input verification, lock checks and geometry details. Keep it unapproved and unlocked. | 2026-12-26 | Pending | T12–T19 findings |
-| T10 | Run the limited public geometry pilot below under D-geometry-design. Stop for review afterward. | 2026-12-26 | Conditional | T12–T20 complete, fixes verified and targeted and full tests passing. Independent of T08. |
-| T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Blocked**: retried 2026-12-26 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded | The official ACDC server. Paused pending a new lead decision; no alternative source without approval (D-acdc-source). |
+| T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
 | T-physician-review-design | Method for a blinded physician review (`docs/physician_review_design.md`) | 2026-12-25 (plan) | Design only | No materials are generated or sent until separately approved. |
 
 ## In progress
 
-None.
+None. Stopped for independent review after T12-T20 and T10 (2026-12-26).
 
 ## Proposed (not approved)
 
@@ -73,6 +63,16 @@ None.
 | T06 | Geometry design revised (design only): subsampling vs interpolated resampling, phantoms, interpolation, window shifts, native vs model-grid volumetry, physical coverage and boundary handling | 2026-12-26 | protocol v0.2 section 9 |
 | T07 | Lock checks for protocol, cohort, code, checkpoints, preprocessing, references and analysis definitions; drift and pilot-overlap tests on synthetic fixtures; the real lock was **not** created | 2026-12-26 | `cinepipe/benchmark_lock.py`, protocol v0.2 section 0 |
 | T09 | Corrected summaries from the saved ten-patient pilot predictions, original labels only, no inference; all 90 pairs scored and reproduced; differences explained | 2026-12-26 | `docs/public_reference_validation.md` ("Corrected nine-checkpoint pilot summaries"); local run folder |
+| T12 | Patient flag counts on the full expected patient x family x ventricle grid; failed seeds retained; absent families indeterminate; two observed matching votes of three. Pilot counts unchanged (no missing pairs) | 2026-12-26 | `cinepipe/benchmark_summary.py`; protocol v0.3 section 6 |
+| T13 | Reference sensitivity on one complete cohort per outcome (n and exclusions reported; no ranking on an empty cohort); available-case results secondary. Tested on synthetic references only | 2026-12-26 | same; protocol v0.3 section 6 |
+| T14 | Unpacked inputs verified file by file against the source archives before inference, or freshly extracted into a new folder and verified; wired into the pilot, locked and re-scoring paths. The ten pilot folders verified identical | 2026-12-26 | `cinepipe/input_verification.py`; protocol v0.3 section 0 |
+| T15 | Regression tests for T12-T14 (11 tests; the lead's cases A/B, empty intersection, clean / stale / altered / partial inputs); targeted and full suites pass | 2026-12-26 | `tests/test_benchmark_t12_t15.py` |
+| T16 | Overlap scores vs EF / EDV / ESV errors; EF within 5 pp vs poor basal contour (0.60 / 0.70 / 0.80), two-of-three rule; saved scores, no inference | 2026-12-26 | `docs/public_reference_validation.md` (T16-T18 section); `scripts/benchmark_relations.py` |
+| T17 | Slice cancellation (within and between basal / mid / apical regions) at ED and ES; ED-ES cancellation in stroke volume vs proportional EDV/ESV errors that preserve EF | 2026-12-26 | same |
+| T18 | Within-family seed SD vs absolute error, by outcome, LV and RV separately (descriptive) | 2026-12-26 | same |
+| T19 | ACDC access options, provenance and outstanding permissions documented; no downloads, no retries | 2026-12-26 | `docs/acdc_access.md` |
+| T20 | Protocol v0.3 drafted (**unapproved, unlocked**) and readiness checklist for the locked run | 2026-12-26 | `docs/protocol_public_benchmark.md`, `docs/benchmark_readiness_checklist.md` |
+| T10 | Limited public geometry pilot: ten pilot cases, nine checkpoints, original labels; baseline re-run; nearest interpolation; +-10 mm crop shifts; 5 mm case study (even/odd subsampling, 5->8 mm simulation); native vs model-grid volumes; coverage and edges; label-only phantoms. 567 inferences, 0 failures, 62.5 min GPU inference | 2026-12-26 | `docs/geometry_pilot_results.md` |
 
 ## Deferred
 
@@ -86,7 +86,8 @@ None.
 
 | ID | Question |
 |---|---|
-| D-protocol-v0.2 | After T20 and T10, review the revised draft and pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
+| D-protocol-v0.2 | Review the v0.3 draft (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
+| D-geometry-findings | After T10: (a) accept run-to-run GPU non-determinism with a stated tolerance (observed at most 0.44 ml / 0.27 pp at reference frames), or require deterministic inference settings for the locked run; (b) whether the coverage rounding (round half to even drops one 5 mm end slice of an odd 5 mm stack) needs any protocol action. (b) affects only stacks whose spacing is not 10 mm; the slice spacing of the 40 locked patients is unknown until they are downloaded. |
 | D-acdc-source | If the ACDC server stays down: wait, or approve a named alternative source after a licence check? |
 | D-license | Which licence for this repository's own code and documentation, once ownership is confirmed? |
 | D-refined-labels-permission | Usage and publication permission for the refined ACDC RV labels (no licence file published)? |

@@ -87,7 +87,7 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     flags = checkpoint_flags(fn, seg, "original")
     res["checkpoint_flags"] = flags
     flag_cols = [c for c in flags.columns if c.startswith(("accurate_ef", "large_volume", "poor_local", "high_dice"))]
-    res["patient_flag_counts"] = patient_flag_counts(flags, flag_cols)
+    res["patient_flag_counts"] = patient_flag_counts(flags, flag_cols, pids, FAMS, pair_status=res["pair_accounting"])  # T12: full grid
 
     # family agreement on LV EF (seed-averaged signed error per family; complete patients only)
     f = fpt[(fpt.reference == "original") & (fpt.outcome == "err_lv_ef_model_grid") & fpt.complete]
@@ -124,7 +124,7 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     # F, reframed (T05): sensitivity of family errors and rankings to the reference; only if both references were scored
     if {"original", "refined_rv"} <= set(fn.reference):
         res["rv_reference_sensitivity"] = reference_sensitivity(
-            fpt, ["err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"])
+            fpt, ["err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"], families=FAMS, pids=pids)  # T13
         if rvb is not None and not rvb.empty:
             b = rvb.copy()
             for k in ("original", "refined"):

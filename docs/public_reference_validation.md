@@ -223,6 +223,62 @@ is from the reference. The corrected value averages the three seeds' *absolute* 
 - In these ten stacks the basal and apical regions never overlapped, so the T03 correction changes no pilot value.
 - Limits as above: ten previously examined patients, ACDC in-domain for the ACDC family, exploratory. Results against the refined
   RV labels are withheld.
+- T12 check (2026-12-26): counting flags on the full expected patient x family x ventricle grid gives the same counts on this
+  pilot (no pair failed or was missing). The fix matters only when results are absent.
+
+### How contour quality, volume errors and seed variation relate (2026-12-26, tasks T16-T18; descriptive)
+
+Same saved pilot scores (ten patients x nine checkpoints, original ACDC masks, no model run). A patient's value for a family is
+the mean over its three seeds; flags use the two-of-three observed-vote rule. Every patient had all three seeds for every
+outcome, so no result was indeterminate. Ten patients per family: the correlations below are descriptive, unstable, and can be
+driven by one or two patients. No significance test was made.
+
+**Do overlap scores track EF error? (T16).** Spearman correlation (rho; -1 to +1) across the ten patients, per family:
+
+| Score vs absolute EF error | ACDC LV | M&Ms LV | M&Ms-2 LV | ACDC RV | M&Ms RV | M&Ms-2 RV |
+|---|---|---|---|---|---|---|
+| Whole-volume Dice (mean of ED, ES) | +0.08 | -0.78 | -0.90 | -0.49 | -0.73 | -0.48 |
+| Minimum basal slice Dice (lower of ED, ES) | -0.05 | -0.82 | -0.96 | -0.77 | -0.63 | -0.73 |
+| HD95 (larger of ED, ES) | -0.05 | +0.81 | +0.90 | +0.58 | +0.92 | +0.82 |
+
+- Where EF errors were large (M&Ms and M&Ms-2 families, and the RV generally), worse contours went with larger EF errors. For the
+  ACDC family's LV, EF errors were all small (median 0.9 points), and the contour scores showed no relation with them.
+- Phase-matched pairs (ED scores with EDV error, ES scores with ESV error) varied widely in strength between families (for example
+  LV Dice at ED against LV EDV error: -0.61, -0.05 and -0.36), so no general rule follows from ten patients.
+
+**Can EF be accurate while the basal contour is poor? (T16).** Patients with EF within 5 points *and* a minimum basal slice
+Dice below the cutoff (first number), out of patients with EF within 5 points (second number):
+
+| Cutoff | ACDC LV | M&Ms LV | M&Ms-2 LV | ACDC RV | M&Ms RV | M&Ms-2 RV |
+|---|---|---|---|---|---|---|
+| 0.60 | 1 of 10 | 1 of 7 | 1 of 7 | 0 of 6 | 3 of 7 | 2 of 7 |
+| 0.70 | 1 of 10 | 1 of 7 | 1 of 7 | 0 of 6 | 4 of 7 | 2 of 7 |
+| 0.80 | 2 of 10 | 1 of 7 | 1 of 7 | 1 of 6 | 4 of 7 | 3 of 7 |
+
+- Yes, in every family. An accurate EF does not show that the basal contour is right.
+- The reverse: at 0.70, every patient whose RV EF error exceeded 5 points also had a poor basal RV contour (4, 3 and 3 patients).
+  For the LV, 2 of 3 such patients in each of the M&Ms and M&Ms-2 families did.
+
+**Do errors cancel? (T17).** Slice-level (scan grid, nearest-neighbour restoration, LV and RV cavity):
+- Part of the summed absolute slice error disappears before it reaches the total volume: the median share was 13-46% across
+  family, ventricle and phase. Both kinds of cancellation occur: whole regions offsetting each other (basal vs mid vs apical; mean
+  0.7-3.6 ml) and slices within a region offsetting each other (mean 0.6-1.8 ml). In 3-6 of 10 patients per family and phase, the
+  basal, mid and apical errors had opposite signs.
+- Between ED and ES (model grid): the EDV and ESV errors had the same sign in 7-10 of 10 patients (LV) and 7-8 of 10 (RV), so they
+  partly cancel in stroke volume (median 3.2-6.3 ml LV, 4.3-7.7 ml RV). Proportional errors leave EF unchanged: EF error depends
+  only on the ratio of the ESV and EDV errors (checked to rounding precision for every pair). Patients whose two volumes were both
+  off by 10% or more in the same proportion while EF stayed within 5 points: LV 1 / 0 / 0, RV 2 / 3 / 2 (ACDC / M&Ms / M&Ms-2).
+
+**Is seed variation small compared with error? (T18).** Median seed SD as a share of the median absolute error, per family and
+outcome: 0.18-0.79 (LV EDV, ESV, EF, mass; RV EDV, ESV, EF). For most outcomes, the spread between seeds was well below the error
+against the reference. One exception: the ACDC family's LV EDV, where seed spread (median 2.3 ml) was close to its small error
+(2.9 ml). Patients whose seed SD exceeded the error of the seed-averaged prediction: 0-5 of 10 per family and outcome. Patients
+with larger errors tended to have larger seed spread for EF (rho +0.37 to +0.76), but not consistently for volumes (-0.14 to
++0.66).
+
+What this supports: on these ten patients, EF accuracy alone does not establish contour accuracy, especially for the RV base, and
+errors cancel both along the stack and between ED and ES. It does not show how often this happens in unseen patients; that is a
+question for the locked set.
 
 ## 6. Questions public data cannot answer for a clinical examination
 

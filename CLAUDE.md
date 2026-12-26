@@ -174,6 +174,9 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/public_benchmark.py --set pilot --reproduce runs/<ACDC pilot run>   # 9 checkpoints; --set locked needs the protocol lock
 "$PY" -I scripts/summarise_benchmark.py --run runs/<public_benchmark run>   # corrected summaries, new summary_<time> folder
 "$PY" -I scripts/rescore_benchmark.py --run runs/<public_benchmark run>     # re-score saved predictions, original labels only; no inference
+"$PY" -I scripts/benchmark_relations.py --run runs/<rescore run>          # T16-T18 descriptive relations from saved scores; no inference
+"$PY" -I scripts/geometry_pilot.py                                     # T10 geometry pilot, 10 public pilot cases, 9 checkpoints (~1 h GPU)
+"$PY" -I scripts/geometry_pilot.py --summarise runs/<geometry_pilot run>  # summaries only, no inference
 ```
 
 ## Environment rules

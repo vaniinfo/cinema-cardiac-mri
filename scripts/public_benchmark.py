@@ -21,7 +21,6 @@ import json
 import logging
 import sys
 import time
-import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -39,6 +38,7 @@ from cinepipe.benchmark_lock import current_record, verify_lock  # noqa: E402
 from cinepipe.benchmark_scoring import FAMILY, load_case as _load_case, score  # noqa: E402
 from cinepipe.checkpoint import load_model_config, load_segmentation_model  # noqa: E402
 from cinepipe.convert import Grid, write_4d  # noqa: E402,F401
+from cinepipe.input_verification import InputVerificationError, prepare_inputs  # noqa: E402
 from cinepipe.preprocess import label_centroid_lps, labels_model_to_native, model_grid, native_to_model  # noqa: E402
 from cinepipe.segment import segment_cine  # noqa: E402
 
@@ -46,6 +46,7 @@ sitk.ProcessObject.SetGlobalWarningDisplay(False)
 MODELS = [f"{d}_sax_{s}" for d in ("acdc", "mnms", "mnms2") for s in (0, 1, 2)]
 PILOT_SRC = ROOT / "data/processed/acdc_pilot/source"
 LOCKED_ZIPS = ROOT / "data/raw/acdc/testing_remaining"
+PILOT_ZIPS = ROOT / "data/raw/acdc/testing_selected"
 LOCKED_SRC = ROOT / "data/processed/acdc_locked/source"
 REFINED = ROOT / "data/processed/acdc_refined_rv/labelsTs"
 PROTOCOL = ROOT / "docs/protocol_public_benchmark.md"
@@ -58,10 +59,14 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def case_list(which: str) -> tuple[list[str], Path]:
+def case_list(which: str) -> tuple[list[str], Path, dict]:
+    """Patients, source folder and input-verification record. Inputs are verified against the source archives (T14)."""
     sel = json.loads((ROOT / "data/raw/acdc/selection.json").read_text())["selected"]
     if which == "pilot":
-        return sel, PILOT_SRC
+        try:
+            return sel, PILOT_SRC, prepare_inputs(sel, PILOT_ZIPS, PILOT_SRC)
+        except InputVerificationError as e:
+            raise SystemExit(f"pilot set refused: {e}")
     if not LOCK.exists():
         raise SystemExit("locked set refused: no configs/public_benchmark_lock.json (protocol not yet approved and locked)")
     lock = json.loads(LOCK.read_text())
@@ -73,15 +78,12 @@ def case_list(which: str) -> tuple[list[str], Path]:
     problems = verify_lock(lock, current)
     if problems:
         raise SystemExit("locked set refused (lock drift):\n  " + "\n  ".join(problems))
-    for pid in pids:  # unpack images + masks only, from the unchanged zips
-        d = LOCKED_SRC / pid
-        if not d.exists():
-            with zipfile.ZipFile(LOCKED_ZIPS / f"{pid}.zip") as z:
-                for n in z.namelist():
-                    if n.endswith((".nii.gz", "Info.cfg")) and ".." not in n:
-                        d.mkdir(parents=True, exist_ok=True)
-                        (d / Path(n).name).write_bytes(z.read(n))
-    return pids, LOCKED_SRC
+    # never trust an existing folder alone: verify it against the locked archive, or unpack afresh into a new folder
+    try:
+        rec = prepare_inputs(pids, LOCKED_ZIPS, LOCKED_SRC, lock["cohort"]["source_zip_sha256"])
+    except InputVerificationError as e:
+        raise SystemExit(f"locked set refused: {e}")
+    return pids, LOCKED_SRC, rec
 
 
 def infer(model, cfg, c, device) -> tuple[np.ndarray, np.ndarray, Grid]:
@@ -115,7 +117,7 @@ def main() -> None:
     ap.add_argument("--models", nargs="+", default=MODELS)
     ap.add_argument("--reproduce", type=Path, help="earlier pilot run to compare seed-0 model-grid masks against")
     args = ap.parse_args()
-    pids, src = case_list(args.set)
+    pids, src, input_record = case_list(args.set)
     out = ROOT / "runs" / f"{datetime.now():%Y%m%d_%H%M%S}_public_benchmark_{args.set}"
     out.mkdir(parents=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
@@ -161,7 +163,7 @@ def main() -> None:
         if rows:
             write_csv(out / fname, rows)
     (out / "manifest.json").write_text(json.dumps({
-        "disclaimer": DISCLAIMER, "created": datetime.now().isoformat(timespec="seconds"), "set": args.set, "cases": pids,
+        "disclaimer": DISCLAIMER, "created": datetime.now().isoformat(timespec="seconds"), "set": args.set, "cases": pids, "input_verification": input_record,
         "command": "python scripts/public_benchmark.py " + " ".join(sys.argv[1:]), "training": "none (inference only)",
         "protocol": {"path": PROTOCOL.relative_to(ROOT).as_posix(), "sha256": sha(PROTOCOL) if PROTOCOL.exists() else None},
         "checkpoints": ckpts, "references": {"original": "ACDC expert masks (Bernard 2018, CC BY-NC-SA 4.0)",

@@ -24,7 +24,7 @@ LOCK_SCHEMA = 2
 SCORING_FILES = ("src/cinepipe/benchmark.py", "src/cinepipe/benchmark_scoring.py", "src/cinepipe/benchmark_summary.py",
                  "scripts/public_benchmark.py", "scripts/summarise_benchmark.py")
 PREPROCESSING_FILES = ("src/cinepipe/preprocess.py", "src/cinepipe/segment.py", "src/cinepipe/checkpoint.py",
-                       "src/cinepipe/convert.py")
+                       "src/cinepipe/convert.py", "src/cinepipe/input_verification.py")
 PROTOCOL_FILE = "docs/protocol_public_benchmark.md"
 REQUIRED = ("lock_schema", "approved_by_user", "protocol_sha256", "cohort", "pilot_patients", "scoring_sha256",
             "preprocessing_sha256", "models", "references", "analysis_definitions")

@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from cinepipe import DISCLAIMER  # noqa: E402
 from cinepipe.benchmark import ANALYSIS_DEFINITIONS  # noqa: E402
 from cinepipe.benchmark_scoring import load_case, read_prediction, score  # noqa: E402
+from cinepipe.input_verification import prepare_inputs  # noqa: E402
 from cinepipe.benchmark_summary import error_columns, majority_vote  # noqa: E402
 from cinepipe.convert import Grid  # noqa: E402
 import SimpleITK as sitk  # noqa: E402
@@ -39,6 +40,7 @@ _sb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_sb)
 
 PILOT_SRC = ROOT / "data/processed/acdc_pilot/source"
+PILOT_ZIPS = ROOT / "data/raw/acdc/testing_selected"
 CODE = ("src/cinepipe/benchmark.py", "src/cinepipe/benchmark_scoring.py", "src/cinepipe/benchmark_summary.py",
         "scripts/summarise_benchmark.py", "scripts/rescore_benchmark.py")
 KEYS_SEG = ["model", "case", "phase", "structure"]
@@ -86,6 +88,7 @@ def main() -> None:
     out = ROOT / "runs" / f"{datetime.now():%Y%m%d_%H%M%S}_public_benchmark_{man['set']}_rescore_original"
     out.mkdir(parents=True)
 
+    (out / "input_verification.json").write_text(json.dumps(prepare_inputs(pids, PILOT_ZIPS, PILOT_SRC), indent=1), encoding="utf-8")  # T14
     cases = {p: load_case(p, PILOT_SRC, None) for p in pids}
     seg, fn, acct = [], [], []
     for name in models:

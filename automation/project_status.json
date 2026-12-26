@@ -10,8 +10,8 @@
   },
   "updated": "2026-12-26",
   "research_phase": {
-    "id": "protocol-v0.2-review-checkpoint",
-    "description": "Lead-approved tasks T01-T09 done (corrected summaries, scoring and lock checks; pilot re-scored without inference). Stopped for review of protocol v0.2 (draft) before any lock or new inference."
+    "id": "protocol-v0.3-and-geometry-pilot-review-checkpoint",
+    "description": "Lead-approved tasks T12-T20 and T10 done (flag-count and cohort fixes, input verification, regression tests, descriptive relations on the pilot, ACDC access options, protocol v0.3 draft and readiness checklist, geometry pilot on ten public cases). Stopped for independent review; no lock, no locked data, no training, no clinical work."
   },
   "completed_milestones": [
     {
@@ -68,23 +68,28 @@
       "id": "M11-T01-T09",
       "date": "2026-12-26",
       "summary": "Corrected seed aggregation and pair accounting; exclusive basal/mid/apical regions; minimum basal slice Dice; RV question reframed as reference sensitivity; geometry design revised; lock checks strengthened; pilot re-scored from saved predictions (original labels, no inference)."
+    },
+    {
+      "id": "M12-T12-T20-T10",
+      "date": "2026-12-26",
+      "summary": "Flag counts on the full expected grid; one complete cohort for reference sensitivity; input verification against source archives; 11 regression tests; T16-T18 descriptive relations (saved scores); ACDC access documented; protocol v0.3 draft + readiness checklist; T10 geometry pilot (567 inferences, 0 failures, 62.5 min GPU)."
     }
   ],
   "approved_tasks": [
     {
       "id": "T08",
-      "status": "blocked",
-      "detail": "Download ACDC test patients 101-150 (remaining 40) from the official source; unreachable on 2026-12-25/26 including the 2026-12-26 retry."
+      "status": "paused",
+      "detail": "Official ACDC download of the remaining 40 test patients; paused by lead decision 2026-12-26 after the server was unreachable; options in docs/acdc_access.md."
     },
     {
       "id": "T11",
       "status": "blocked",
-      "detail": "Locked 40-patient benchmark with nine checkpoints; needs T08, lead approval of protocol v0.2, a lead-created lock verified by the code, and reference permissions."
+      "detail": "Locked 40-patient benchmark; needs verified data, reference permissions, lead approval of the final protocol, explicit run approval and a lead-created lock verified by the code."
     },
     {
       "id": "T-rv-convention",
       "status": "pilot-run-results-withheld",
-      "detail": "RV reference sensitivity (reframed by T05): original vs refined RV labels; results withheld until the refined labels' permissions are clarified."
+      "detail": "RV reference sensitivity (original vs refined RV labels); results withheld until the refined labels' permissions are clarified."
     },
     {
       "id": "T-physician-review-design",
@@ -95,15 +100,15 @@
   "pending_decisions": [
     {
       "id": "D-protocol-v0.2",
-      "question": "Review the v0.2 draft and the corrected pilot summaries; approve and create the lock (protocol section 0)?"
+      "question": "Review protocol v0.3 (draft), the readiness checklist and the pilot evidence; approval, lock creation and T11 are separate decisions."
     },
     {
-      "id": "D-geometry-design",
-      "question": "Approve the revised geometry design (protocol v0.2 section 9), moving T10 to approved?"
+      "id": "D-geometry-findings",
+      "question": "Tolerance for run-to-run GPU non-determinism (observed max 0.44 ml / 0.27 pp at reference frames) or deterministic settings; whether coverage rounding (round half to even) needs protocol action."
     },
     {
       "id": "D-acdc-source",
-      "question": "If the ACDC server stays down: wait, or approve a named alternative source after a licence check?"
+      "question": "While the ACDC server stays down: wait, contact the data owners, or approve a named alternative after licence and integrity checks?"
     },
     {
       "id": "D-license",
@@ -111,7 +116,7 @@
     },
     {
       "id": "D-refined-labels-permission",
-      "question": "Clarify usage and publication permissions for the refined ACDC RV labels (no licence file) before publishing any derived result."
+      "question": "Clarify usage and publication permissions for the refined ACDC RV labels before publishing any derived result."
     }
   ],
   "latest_experiments": [
@@ -138,12 +143,30 @@
       "data": "public (ACDC test 10 patients), saved predictions, original labels",
       "script": "scripts/rescore_benchmark.py",
       "status": "complete; no inference; reproduces all earlier metrics"
+    },
+    {
+      "id": "20261226_123101_public_benchmark_pilot_relations_T16_T18",
+      "data": "public (ACDC test 10 patients), saved scores, original labels",
+      "script": "scripts/benchmark_relations.py",
+      "status": "complete; no inference; descriptive"
+    },
+    {
+      "id": "20261226_123739_geometry_pilot_T10",
+      "data": "public (ACDC, 2 cases, 1 checkpoint)",
+      "script": "scripts/geometry_pilot.py",
+      "status": "smoke test only; not a result"
+    },
+    {
+      "id": "20261226_123933_geometry_pilot_T10",
+      "data": "public (ACDC test 10 patients), original labels",
+      "script": "scripts/geometry_pilot.py",
+      "status": "complete; 567 inferences, 0 failures; exploratory"
     }
   ],
   "tests": {
     "command": "\"$PY\" -m pytest -q",
     "data": "synthetic only",
-    "last_result": "158 passed",
+    "last_result": "179 passed",
     "last_run": "2026-12-26",
     "privacy_check": "passed (scripts/privacy_check.py --all)"
   },
@@ -164,16 +187,10 @@
     "Not clinically validated; outputs are not clinical measurements."
   ],
   "next_recommended_actions": [
-    "Lead review of protocol v0.2 (draft) and the corrected pilot summaries; then create the lock.",
-    "Retry scripts/fetch_acdc_testing.py; then run the locked 40-patient benchmark with all nine checkpoints.",
-    "Decide on the revised geometry design (T10).",
+    "Independent review of T12-T20 and T10 (protocol v0.3 draft, readiness checklist, docs/geometry_pilot_results.md, T16-T18 section of docs/public_reference_validation.md).",
+    "Lead decisions D-protocol-v0.2, D-geometry-findings and D-acdc-source.",
     "Clarify refined-label permissions before any RV reference-sensitivity result is published."
   ],
   "task_tracker": "NEXT_STEPS.md",
-  "proposed_tasks": [
-    {
-      "id": "T10",
-      "detail": "Geometry model-sensitivity experiments on public data; revised design in protocol v0.2 section 9; awaits approval."
-    }
-  ]
+  "proposed_tasks": []
 }

@@ -1,0 +1,64 @@
+# Readiness checklist for the locked public benchmark (T11)
+
+Drafted 2026-12-26 under task T20 with protocol v0.3. **Unapproved and unlocked.** The locked run (40 previously unexamined ACDC
+test patients x nine checkpoints) may start only when every item below is ticked by the research lead. Ticking an item is a
+lead decision. The assistant prepares the evidence but does not tick items.
+
+Status key: DONE = evidence exists in the repository or a local run; OPEN = not yet satisfied; LEAD = needs the lead's decision.
+
+## A. Statistics and analysis code
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| A1 | Family error per patient = mean over seeds of absolute error; bias, error of the mean prediction, seed SD and cancellation reported separately | DONE | T01; `cinepipe.benchmark_summary`; tests |
+| A2 | Every expected patient x checkpoint pair accounted for; per-outcome denominators | DONE | T02; `account_pairs`, `outcome_missingness` |
+| A3 | Patient flags by two of three observed votes, on the full expected patient x family x ventricle grid (absent = indeterminate) | DONE | T02, T12; `patient_flag_votes`, `patient_flag_counts`; T15 tests (one family with three passes and one entirely missing) |
+| A4 | Basal / mid / apical regions mutually exclusive; regional errors sum to the total | DONE | T03; tests on short and reversed stacks |
+| A5 | Minimum basal slice Dice with explicit empty-slice rules; HD95 continuous only | DONE | T04 |
+| A6 | Reference sensitivity on one complete cohort per outcome; no ranking on an empty cohort; available-case secondary | DONE | T13; T15 tests (errors A and B give zero paired change and no reversal; empty intersection) |
+| A7 | Descriptive relations (overlap vs error, cancellation, ED-ES decomposition, seed variability) defined before locked data | DONE (pilot only) | T16-T18; protocol section 6 |
+| A8 | Re-scoring saved pilot predictions with the current code reproduces earlier metrics | DONE for v0.2 code (T09) | Re-run after any further scoring change |
+| A9 | Re-running inference is not bit-identical on the GPU (T10: 13 of 90 pairs differed in some frame; at reference frames at most 0.44 ml / 0.27 pp). Decide a tolerance or deterministic settings | **LEAD** | D-geometry-findings (a) |
+
+## B. Inputs
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| B1 | Unpacked inputs verified against the locked source archives before inference, or freshly extracted into a new folder and verified; existing folders never trusted alone | DONE (code) | T14; `cinepipe.input_verification`; wired into `scripts/public_benchmark.py` (pilot and locked) and `scripts/rescore_benchmark.py`; T15 tests (clean, stale, altered, partial) |
+| B2 | Remaining 40 test patients downloaded from an approved source, unchanged, sha256 recorded | **OPEN** | Official server unreachable (T08 paused); `docs/acdc_access.md` (T19) |
+| B3 | Source decision if the official server stays down | **LEAD** | D-acdc-source |
+| B4 | Locked cohort does not overlap the pilot | DONE (code) | `verify_lock` refuses overlap |
+
+## C. Lock
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| C1 | Lock schema covers protocol, cohort zips, pilot list, scoring + preprocessing code (now including input verification), checkpoints, references, analysis definitions, approver | DONE (code) | T07; `cinepipe.benchmark_lock` |
+| C2 | Final protocol text approved | **LEAD** | D-protocol-v0.2 (now v0.3 draft) |
+| C3 | Lock file created by the lead after C2, B2 | **LEAD** | `configs/public_benchmark_lock.json` does not exist (correct) |
+| C4 | Code refuses the locked set without a valid lock (verified) | DONE | `--set locked` refused: no lock file |
+
+## D. References and permissions
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| D1 | Original ACDC masks: CC BY-NC-SA 4.0, cited | DONE | `data/raw/acdc/SOURCE.md` (local), `docs/acdc_access.md` |
+| D2 | Refined RV labels: usage and publication permission | **LEAD / OPEN** | D-refined-labels-permission; results withheld |
+| D3 | If D2 stays open: run the locked benchmark against original masks only, with F deferred | **LEAD** | Not decided |
+
+## E. Geometry details (protocol section 9)
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| E1 | Physical coverage, edge handling and the 16-slice limit defined | DONE (design) | Protocol section 9 |
+| E2 | Geometry pilot (T10) on the ten public pilot cases, one factor at a time, run-to-run noise floor measured | DONE (pilot, 2026-12-26) | `docs/geometry_pilot_results.md` |
+| E4 | Coverage rounding: an odd number of 5 mm slices loses one end slice on the model grid (round half to even); check the slice spacing of the locked cohort once downloaded | **LEAD / OPEN** | D-geometry-findings (b) |
+| E3 | Decision whether any geometry result changes the locked protocol (e.g. reporting model-grid and scan-grid volumes) | **LEAD** | After review of T10 |
+
+## F. Run approval
+
+| # | Item | Status |
+|---|---|---|
+| F1 | Separate explicit approval to run T11 | **LEAD** |
+| F2 | Estimated cost stated (about 50 min inference + 20 min scoring on the RTX 3090; protocol section 10) | DONE |
+| F3 | Full test suite and privacy check pass on the commit that is locked | Check at lock time |
