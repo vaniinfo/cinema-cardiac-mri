@@ -1,0 +1,13 @@
+[project]
+name = "cinepipe"
+version = "0.1.0"
+description = "Research-prototype cardiac cine MRI pipeline around CineMA (not clinically validated)."
+requires-python = ">=3.11,<3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+exclude = ["third_party", ".venv"]

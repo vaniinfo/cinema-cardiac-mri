@@ -1,0 +1,33 @@
+# Fine-tuned CineMA short-axis segmentation checkpoint (mnms2_sax).
+# sha256 = HF LFS oid at the pinned revision, read from the HF tree API on 2026-12-25.
+name: mnms2_sax_2
+task: segmentation
+view: sax
+
+checkpoint:
+  repo_id: mathpluscode/CineMA
+  revision: b1251ee50423bceeca84c080782fc3bc7756dea6   # HF repo commit (pinned)
+  model_filename: finetuned/segmentation/mnms2_sax/mnms2_sax_2.safetensors
+  config_filename: finetuned/segmentation/mnms2_sax/config.yaml
+  sha256: 6c434196ceebc208e34d53098abf42145e4f1cb695b7708eb007fb9ec7cb883f
+  size_bytes: 509604320
+  license: mit
+
+# Input contract of this checkpoint (cross-checked at run time against the
+# config.yaml downloaded with the weights; the run aborts on mismatch).
+input:
+  spacing_mm: [1.0, 1.0, 10.0]     # x, y, z after resampling
+  patch_size: [192, 192, 16]       # x, y, z; z is zero-padded at the end
+  in_chans: 1
+  intensity: per-frame min-max scaling to [0, 1] (monai ScaleIntensity)
+
+# Label meanings: cinema/__init__.py (RV_LABEL, MYO_LABEL, LV_LABEL) at the pinned
+# upstream commit, and out_chans in the checkpoint config. Also cross-checked at run time.
+labels:
+  0: background
+  1: RV    # right ventricle cavity
+  2: MYO   # left ventricular myocardium
+  3: LV    # left ventricle cavity
+
+inference:
+  amp_dtype: bfloat16   # as in upstream example when the GPU supports it

@@ -1,0 +1,5 @@
+report_case,height_cm,weight_kg,weight_unit_printed,bsa_m2,contrast_given,lv_edv_ml,lv_edvi_ml_m2,lv_esv_ml,lv_esvi_ml_m2,lv_sv_ml,lv_ef_percent,rv_edv_ml,rv_edvi_ml_m2,rv_esv_ml,rv_esvi_ml_m2,rv_sv_ml,rv_ef_percent,lv_mass_g,lv_massi_g_m2,n_arithmetic_issues
+Case91,180.0,80.0,kg,2.0,True,150.0,75.0,60.0,30.0,90.0,60.0,160.0,,70.0,,90.0,56.0,120.0,60.0,0
+Case92,170.0,70.0,kg,1.82,True,140.0,77.0,56.0,45.0,84.0,60.0,150.0,,66.0,,84.0,56.0,110.0,60.0,1
+Case93,160.0,60.0,kg,1.63,True,120.0,74.0,50.0,31.0,70.0,58.0,130.0,,60.0,,70.0,54.0,90.0,55.0,0
+Case94,175.0,90.0,kg,2.08,True,200.0,96.0,120.0,58.0,80.0,40.0,210.0,,140.0,,70.0,33.0,160.0,77.0,0

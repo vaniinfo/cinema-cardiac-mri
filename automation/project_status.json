@@ -1,0 +1,152 @@
+{
+  "schema_version": "1.0",
+  "about": "Sanitized, machine-readable public status of this repository for research-automation tools. Contains no clinical information, no unpublished clinical results and no execution logs. Human-readable status: STATUS.md. Update this file together with STATUS.md at the end of each work session.",
+  "project": {
+    "name": "cinema-cardiac-mri",
+    "title": "Independent evaluation of the CineMA foundation model for cardiac cine MRI",
+    "repository": "https://github.com/vaniinfo/cinema-cardiac-mri",
+    "upstream_model": "https://github.com/mathpluscode/CineMA",
+    "clinical_validation": "none; research prototype, not for diagnostic use"
+  },
+  "updated": "2026-12-26",
+  "research_phase": {
+    "id": "public-benchmark-checkpoint",
+    "description": "Public-data pilot experiments done; stopped at a review checkpoint before the full 50-patient ACDC benchmark."
+  },
+  "completed_milestones": [
+    {
+      "id": "M1-install-reproduce",
+      "date": "2026-11-18",
+      "summary": "Pinned environment; acdc_sax_0 run on CineMA's bundled public sample."
+    },
+    {
+      "id": "M2-pipeline",
+      "date": "2026-11-29",
+      "summary": "DICOM inventory, conversion with verified geometry, segmentation, model-grid volumes/EF, videos; geometry tests."
+    },
+    {
+      "id": "M3-guideline-audit",
+      "date": "2026-11-29",
+      "summary": "Measurement code mapped to SCMR/AHA rules (docs/measurement_rules.md)."
+    },
+    {
+      "id": "M4-acdc-technical-pilot",
+      "date": "2026-11-29",
+      "summary": "Ten held-out ACDC test patients, three seed-0 checkpoints, against expert masks."
+    },
+    {
+      "id": "M5-literature-verification",
+      "date": "2026-12-25",
+      "summary": "Primary-source evidence inventory; shared ACDC/M&Ms/M&Ms-2 annotation SOP verified."
+    },
+    {
+      "id": "M6-nine-checkpoint-pilot",
+      "date": "2026-12-25",
+      "summary": "Nine official checkpoints on the ten pilot ACDC patients against the original labels (exploratory); refined-RV-label results withheld pending permissions."
+    },
+    {
+      "id": "M7-geometry-roundtrip",
+      "date": "2026-12-25",
+      "summary": "Label-only native-to-model-grid round trip on ACDC stacks and synthetic phantoms (no model)."
+    },
+    {
+      "id": "M8-public-release-preparation",
+      "date": "2026-12-26",
+      "summary": "Clinical details separated into a local-only layer; synthetic examples; privacy check; fresh-install verification."
+    }
+  ],
+  "approved_tasks": [
+    {
+      "id": "T-acdc-download",
+      "status": "blocked",
+      "detail": "Download ACDC test patients 101-150 from the official source; server unreachable on 2026-12-25/26."
+    },
+    {
+      "id": "T-geometry-experiments",
+      "status": "approved-not-started",
+      "detail": "Controlled geometry experiments on public data; part 3 variations need approval before any model run."
+    },
+    {
+      "id": "T-rv-convention",
+      "status": "pilot-run-results-withheld",
+      "detail": "Original vs refined RV-base references on public data; results withheld until the refined labels' usage and publication permissions are clarified; full run waits for the locked protocol."
+    },
+    {
+      "id": "T-physician-review-design",
+      "status": "design-only",
+      "detail": "Blinded physician review method; no materials generated or sent."
+    }
+  ],
+  "pending_decisions": [
+    {
+      "id": "D-protocol-v0.2",
+      "question": "Replace the HD95-only 'poor local agreement' flag with minimum basal-slice Dice < 0.70, then lock docs/protocol_public_benchmark.md?"
+    },
+    {
+      "id": "D-rv-reframe",
+      "question": "Accept the reframed RV-convention experiment (shared SOP as applied vs RVOT-inclusive refined labels)?"
+    },
+    {
+      "id": "D-acdc-source",
+      "question": "If the ACDC server stays down: wait, or approve a named alternative source after a licence check?"
+    },
+    {
+      "id": "D-geometry-part3",
+      "question": "Approve geometry experiment part 3 variations (protocol section 9)?"
+    },
+    {
+      "id": "D-license",
+      "question": "Choose a licence for this repository's own code and documentation after ownership and publication permissions are confirmed."
+    },
+    {
+      "id": "D-refined-labels-permission",
+      "question": "Clarify usage and publication permissions for the refined ACDC RV labels (no licence file) before publishing any derived result."
+    }
+  ],
+  "latest_experiments": [
+    {
+      "id": "20261129_080830_ACDC_public_reference_pilot",
+      "data": "public (ACDC test 10 patients)",
+      "script": "scripts/public_reference_pilot.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261225_215730_geometry_roundtrip_labels_only",
+      "data": "public (ACDC) + synthetic phantoms",
+      "script": "scripts/geometry_roundtrip.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261225_215941_public_benchmark_pilot",
+      "data": "public (ACDC test 10 patients)",
+      "script": "scripts/public_benchmark.py --set pilot",
+      "status": "complete, exploratory"
+    }
+  ],
+  "tests": {
+    "command": "\"$PY\" -m pytest -q",
+    "data": "synthetic only",
+    "last_result": "123 passed",
+    "last_run": "2026-12-26",
+    "privacy_check": "passed (scripts/privacy_check.py --all)"
+  },
+  "git": {
+    "branch": "research-initialization",
+    "commit": "not recorded here: a file cannot contain the hash of the commit that adds it; use `git rev-parse HEAD`",
+    "pushed": false
+  },
+  "known_limitations": [
+    "Public-data results come from ten ACDC patients; ACDC is in-domain for the ACDC family; results are exploratory.",
+    "Agreement between CineMA checkpoints is not accuracy; they share an architecture and pre-training.",
+    "Clinical report values are a numerical reference, not contours.",
+    "The model's 10 mm slice grid differs from many clinical stacks; label restoration to thinner slices is approximate.",
+    "No basal-slice rule is imposed; published guidance states there is no consensus.",
+    "Not clinically validated; outputs are not clinical measurements."
+  ],
+  "next_recommended_actions": [
+    "Decide protocol v0.2 and lock it by hash (configs/public_benchmark_lock.json).",
+    "Retry scripts/fetch_acdc_testing.py; then run the locked 50-patient benchmark with all nine checkpoints.",
+    "Run the RV-convention analysis at full size under the locked protocol.",
+    "Approve and run the controlled geometry experiments on public data."
+  ]
+}

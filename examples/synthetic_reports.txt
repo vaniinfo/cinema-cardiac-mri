@@ -1,0 +1,64 @@
+Case91
+SYNTHETIC REPORT - invented values for software testing only.
+The indexed values were calculated based on a height of 180 cm and a weight of 80 kg for a BSA of 2.00 m2.
+LV EDV = 150 ml
+LV EDVi = 75 ml/m2
+LV ESV = 60 ml
+LV ESVi = 30 ml/m2
+LV SV = 90 ml
+LV EF = 60 %
+LV Mass = 120 g
+LV Massi = 60 g/m2
+RV EDV = 160 ml
+RV ESV = 70 ml
+RV SV = 90 ml
+RV EF = 56 %
+------
+Case92
+SYNTHETIC REPORT - invented values for software testing only.
+The indexed values were calculated based on a height of 170 cm and a weight of 70 kg for a BSA of 1.82 m2.
+LV EDV = 140 ml
+LV EDVi = 77 ml/m2
+LV ESV = 56 ml
+LV ESVi = 45 ml/m2
+LV SV = 84 ml
+LV EF = 60 %
+LV Mass = 110 g
+LV Massi = 60 g/m2
+RV EDV = 150 ml
+RV ESV = 66 ml
+RV SV = 84 ml
+RV EF = 56 %
+------
+Case93
+SYNTHETIC REPORT - invented values for software testing only.
+The indexed values were calculated based on a height of 160 cm and a weight of 60 kg for a BSA of 1.63 m2.
+LV EDV = 120 ml
+LV EDVi = 74 ml/m2
+LV ESV = 50 ml
+LV ESVi = 31 ml/m2
+LV SV = 70 ml
+LV EF = 58 %
+LV Mass = 90 g
+LV Massi = 55 g/m2
+RV EDV = 130 ml
+RV ESV = 60 ml
+RV SV = 70 ml
+RV EF = 54 %
+------
+Case94
+SYNTHETIC REPORT - invented values for software testing only.
+The indexed values were calculated based on a height of 175 cm and a weight of 90 kg for a BSA of 2.08 m2.
+LV EDV = 200 ml
+LV EDVi = 96 ml/m2
+LV ESV = 120 ml
+LV ESVi = 58 ml/m2
+LV SV = 80 ml
+LV EF = 40 %
+LV Mass = 160 g
+LV Massi = 77 g/m2
+RV EDV = 210 ml
+RV ESV = 140 ml
+RV SV = 70 ml
+RV EF = 33 %
+------

@@ -1,0 +1,6 @@
+# Example of the LOCAL deny list read by scripts/privacy_check.py (copy to private/local_config/privacy_denylist.txt).
+# One case-insensitive regular expression per line: names of people, institutions, real case keys, local folder names.
+\bjane doe\b
+example general hospital
+CASE_0(?:0[1-9]|1[0-9])\b
+my_local_export_folder

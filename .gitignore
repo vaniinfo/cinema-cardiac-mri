@@ -1,0 +1,49 @@
+# Environments and caches
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Upstream repository (cloned by scripts/setup_env.sh at a pinned commit)
+third_party/
+
+# Patient data and derived data: never commit
+data/raw/**
+data/processed/**
+data/sample/**
+*.dcm
+*.DCM
+*.ima
+*.nii
+*.nii.gz
+DICOMDIR
+
+# Model weights and caches
+models/**
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+# Generated outputs
+runs/**
+docs/setup_env.log
+
+# Keep directory placeholders
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/sample/.gitkeep
+!data/sample/README.md
+!models/.gitkeep
+!runs/.gitkeep
+
+# Review packages contain restricted clinical images; rebuilt locally by a private script
+review_packages/
+
+# Private local-only layer (clinical information, correspondence, local config): never commit
+private/
+CLAUDE.local.md
+.claude/settings.local.json
+.env
+*.env

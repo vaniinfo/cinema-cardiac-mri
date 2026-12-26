@@ -1,0 +1,14 @@
+# Imported by CineMA code/examples but not declared in its pyproject.toml.
+# Versions taken from upstream uv.lock at the pinned commit.
+huggingface-hub==1.8.0
+omegaconf==2.3.0
+imageio==2.37.3
+pillow==12.1.1
+tqdm==4.67.3
+# Project additions.
+imageio-ffmpeg   # bundled ffmpeg binary for MP4 export (no system ffmpeg on PATH)
+pytest==8.3.5
+pyyaml
+openpyxl==3.1.5   # Excel export of measurements (scripts/export_measurements_xlsx.py)
+python-docx==1.2.0   # Word question sheet for clinicians (scripts/doctor_questions_docx.py)
+pymupdf==2.2   # clickable tick boxes in the question-sheet PDF (scripts/doctor_questions_docx.py)

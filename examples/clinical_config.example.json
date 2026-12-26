@@ -1,0 +1,29 @@
+{
+ "_about": "SYNTHETIC example of the local-only clinical configuration (schema: docs/data_schemas.md). Every case key, series number and reason below is invented. Copy to private/local_config/clinical_config.json and replace with your own values; never commit the real file.",
+ "export": "example_export",
+ "reports_file": "examples/synthetic_reports.txt",
+ "report_values_csv": "examples/report_values.example.csv",
+ "confirmed_linkage": {
+  "Case91": "confirmed by the research lead (synthetic example)",
+  "Case92": "confirmed by the research lead (synthetic example)"
+ },
+ "exam_blockers": {
+  "CASE_094/1004": ["two candidate SAX stacks (synthetic example)"]
+ },
+ "multi_stack_patients": ["CASE_094"],
+ "shared_report_exams": [],
+ "secondary_cases": {
+  "CASE_093": "report-to-scan match not confirmed (synthetic example)",
+  "CASE_094": "two candidate short-axis stacks (synthetic example)"
+ },
+ "report_exclusions": [
+  {"report_case": "Case92", "ventricle": "LV", "measure": "esv_ml", "reason": "printed ESV index inconsistent with ESV/BSA (synthetic example)"}
+ ],
+ "report_reading_notes": {
+  "93": ["Free-text wording inconsistency noted on reading (synthetic example)."]
+ },
+ "case_mapping_note": "report CaseNN = export CASE_0NN by number; confirmed only for Case91 and Case92 (synthetic example)",
+ "report_exclusion_rule_note": "report value not recorded or internally inconsistent",
+ "sheet_note": "NOTE: research prototype; synthetic example; not clinically validated",
+ "reader_cover_email": ""
+}
