@@ -16,14 +16,23 @@ Clinical work is tracked only in the project team's local private documents and 
 
 Approval comes only from the research lead. An external reviewer's recommendation is a proposal until the lead approves it.
 
+**Lead decision, 2026-12-26.** Execute T01–T09 only, in order where dependencies permit. T08 replaces T-acdc-download. T04 covers the draft revision only. T05 resolves the wording decision. T10 and T11 retain the prior geometry and benchmark dependencies. Stop for review before locking, new inference, training, clinical work or releasing restricted results. Keep changes on `research-initialization`. Update status, handoff and test evidence at the checkpoint.
+
 ## Approved
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
-| T-acdc-download | Download the 40 remaining ACDC test patients (101-150, held out for all three SAX checkpoint families) from the official source with `scripts/fetch_acdc_testing.py` | 2026-12-25 (plan Phases A-I) | **Blocked** | The official ACDC server was unreachable on all 18 attempts on 2026-12-25/26. No alternative source without approval (decision D-acdc-source). |
-| T-locked-benchmark | Full 50-patient ACDC benchmark, all nine official checkpoints, under the locked protocol (`docs/protocol_public_benchmark.md`) | 2026-12-25 (plan, conditional) | Not started | Protocol v0.2 decision and lock file (D-protocol-v0.2); T-acdc-download. The code refuses the locked run without `configs/public_benchmark_lock.json`. |
-| T-geometry-experiments | Controlled geometry experiments on public data (how the model's 10 mm slice grid affects volumes) | 2026-12-25 (plan) | Parts 1-2 done as a label-only round trip; model-sensitivity part not started | Approval of part 3 variations (D-geometry-part3). |
-| T-rv-convention | Right-ventricle convention experiment: the shared annotation SOP as applied in ACDC vs RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Reframing decision (D-rv-reframe); usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
+| T01 | Correct family accuracy estimates. Average absolute errors across seeds within each patient before summarizing patients. Separately report signed bias, absolute error of the mean prediction and seed SD. Use consistent paired patient comparisons and test cancellation across seeds. | 2026-12-26 | Not started | None |
+| T02 | Account for every expected patient × checkpoint pair (90 pilot, 360 locked). Record failures, empty structures and undefined outcomes. Report denominators and missingness. Require two observed positive votes out of three for a majority. Mark unresolved votes indeterminate and test missing seeds. | 2026-12-26 | Not started | None |
+| T03 | Make basal, middle and apical contributions mutually exclusive for cancellation. Document overlap handling and test short stacks, reversed order and regional sums against total error. | 2026-12-26 | Not started | None |
+| T04 | Implement minimum basal per-slice Dice with explicit empty-mask rules. Keep continuous results primary. Use <0.70 descriptively with 0.60 and 0.80 sensitivity checks. Keep HD95 continuous. Update and test scoring, then draft protocol v0.2 for review. | 2026-12-26 | Not started | None |
+| T05 | Reframe the RV question around sensitivity to original versus refined references and changes in family rankings. Reconcile shared SOP evidence across documents. Avoid assuming different learned conventions. Documentation only. | 2026-12-26 | Not started | None |
+| T06 | Revise geometry design only. Separate 5 to 10 mm subsampling from interpolated 5 to 8 mm resampling, synthetic phantoms, interpolation, crop shifts and native versus model-grid volumetry. Specify physical coverage and boundary handling. | 2026-12-26 | Not started | None |
+| T07 | Strengthen lock checks for protocol, cohort manifests, scoring revision, model hashes, preprocessing, reference versions and analysis definitions. Test drift and pilot overlap with synthetic fixtures. Do not create the real lock. | 2026-12-26 | Not started | None |
+| T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | Not started | None |
+| T09 | Recompute corrected summaries using existing ten-patient pilot predictions and original ACDC labels only. Preserve prior results. Check all 90 combinations and explain differences. No inference. If inputs are missing, report the gap. | 2026-12-26 | Not started | T01–T04 tested and existing pilot artifacts available. |
+| T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | T08, separate lead approval of v0.2 and evaluation, verified lock and applicable reference permissions. |
+| T-rv-convention | Right-ventricle convention experiment: the shared annotation SOP as applied in ACDC vs RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
 | T-physician-review-design | Method for a blinded physician review (`docs/physician_review_design.md`) | 2026-12-25 (plan) | Design only | No materials are generated or sent until separately approved. |
 
 ## In progress
@@ -34,7 +43,7 @@ None. Stopped at a review checkpoint (2026-12-26).
 
 | ID | Proposal | Source |
 |---|---|---|
-| P-protocol-v0.2 | Replace the HD95-only "poor local agreement" flag (it never triggers in the pilot) with a minimum basal-slice Dice below 0.70, then lock the protocol by hash | `docs/protocol_public_benchmark.md`; decision D-protocol-v0.2 |
+| T10 | Model sensitivity experiments on public data only. Label-only parts 1–2 are complete. Await separate approval of T06 design. | D-geometry-part3 |
 | P-research-topics | Further research topics and their novelty assessment | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_proposal.md`. None of these run until approved. |
 
 ## Completed
@@ -64,8 +73,7 @@ None. Stopped at a review checkpoint (2026-12-26).
 
 | ID | Question |
 |---|---|
-| D-protocol-v0.2 | Adopt the basal-slice Dice flag and lock `docs/protocol_public_benchmark.md`? |
-| D-rv-reframe | Accept the reframed RV-convention experiment (shared SOP as applied vs RVOT-inclusive refined labels)? |
+| D-protocol-v0.2 | After reviewing the revised metrics and pilot results, approve and lock `docs/protocol_public_benchmark.md`? |
 | D-acdc-source | If the ACDC server stays down: wait, or approve a named alternative source after a licence check? |
 | D-geometry-part3 | Approve geometry experiment part 3 variations (protocol section 9)? |
 | D-license | Which licence for this repository's own code and documentation, once ownership is confirmed? |
