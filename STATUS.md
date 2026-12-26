@@ -76,6 +76,9 @@ Contributors without that file can use everything below.
   were checked to give byte-identical outputs to the earlier code.
 - Machine-readable status for research-automation tools: `automation/project_status.json`; checkpoint template:
   `automation/checkpoint_template.md`.
+- First public release pushed on 2026-12-26: `main` (default, verified release) and `research-initialization` (working branch).
+- Permanent session workflow added to `CLAUDE.md`; task tracker `NEXT_STEPS.md` created (proposed / approved / in progress /
+  completed / deferred tasks and open decisions). No experiments were run for this update.
 
 ## Blockers
 
@@ -98,6 +101,8 @@ Contributors without that file can use everything below.
 - Public-data results come from ten ACDC patients and are exploratory.
 
 ## Next step
+
+See `NEXT_STEPS.md` for every task by status.
 
 Stopped at a review checkpoint. Do not run the locked 40-case benchmark until the protocol is approved and locked and the data
 are available. No training or fine-tuning without an explicit decision.

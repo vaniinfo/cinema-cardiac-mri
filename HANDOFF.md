@@ -1,11 +1,17 @@
 # Handoff (public, updated 2026-12-26)
 
-Read `CLAUDE.md`, then `STATUS.md`. If `private/HANDOFF_PRIVATE.md` exists on your machine, read it too: it holds the
+Read `CLAUDE.md` (including its "Session workflow"), then `STATUS.md`, `NEXT_STEPS.md` (task tracker: proposed,
+approved, in progress, completed, deferred; open decisions) and `docs/research_topics.md`. If `private/HANDOFF_PRIVATE.md` exists on your machine, read it too: it holds the
 project team's local handoff (not in this repository).
 
 ## State
+- Repository: https://github.com/vaniinfo/cinema-cardiac-mri (public). `main` = verified initial release (2026-12-26);
+  working branch = `research-initialization`. Never merge into `main` automatically; never force-push.
+- External review: an independent AI reviewer (ChatGPT) reads this repository for planning, implementation review and scientific
+  assessment. It sees only what is pushed, so keep STATUS, HANDOFF and NEXT_STEPS self-explanatory.
 - Done: literature verification, protocols, the nine-checkpoint pilot benchmark on the ten previously examined ACDC cases (both RV
-  references), the label-only geometry round trip, and repository preparation for public release.
+  references), the label-only geometry round trip, and repository preparation for public release, first public release (2026-12-26),
+  permanent session workflow and `NEXT_STEPS.md` (2026-12-26).
 - Blocked: `scripts/fetch_acdc_testing.py` (40 remaining ACDC test patients). The ACDC server timed out on every attempt on
   2026-12-25/26. Rerun the script later; do not substitute another source (e.g. re-hosted copies) without approval.
 - **Do not run** `scripts/public_benchmark.py --set locked` until protocol v0.2 is approved and the lock file exists:

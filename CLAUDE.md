@@ -3,6 +3,46 @@
 Research prototype. **Never describe outputs as clinically validated.** Read `STATUS.md` first
 for current state, blockers and the next step; update it at the end of every work session.
 
+## Session workflow (permanent; adopted 2026-12-26)
+
+The repository (https://github.com/vaniinfo/cinema-cardiac-mri) is reviewed independently by an
+external AI reviewer (ChatGPT) for research planning, implementation review and scientific
+assessment. That reviewer sees only what is pushed. The repository alone must let another
+researcher or reviewer understand the current state without any earlier Claude Code conversation.
+
+**Working branch:** `research-initialization`. `main` holds the verified initial public release.
+Never merge into `main` automatically, never force-push, never rewrite pushed history.
+
+**At the start of each research session:**
+1. Check the latest repository changes (`git fetch`, `git status`, `git log --oneline -10`,
+   and any new remote commits on the working branch).
+2. Read `STATUS.md`, `HANDOFF.md`, `docs/research_topics.md` and `NEXT_STEPS.md` (plus the
+   private companion documents, if present, as described below).
+3. If `NEXT_STEPS.md` is missing, create it with the sections described in it.
+
+**`NEXT_STEPS.md`** tracks tasks as Proposed, Approved, In progress, Completed and Deferred,
+plus open decisions. Keep these categories strictly apart:
+- *Completed experiments*: run, with results documented (or withheld, with the reason stated).
+- *Approved experiments*: the research lead has approved them; not yet run or still running.
+- *Proposed experiments*: suggestions only; not approved; never run without approval.
+Moving a task to Approved needs the research lead's explicit approval, recorded with its date.
+
+**At the end of every substantial development or research task:**
+1. Update `STATUS.md`, `HANDOFF.md`, `NEXT_STEPS.md` and `automation/project_status.json`.
+2. Document experimental findings and their limitations (public data only in tracked files).
+3. Record outstanding decisions.
+4. Run the applicable tests (`"$PY" -m pytest -q`) and the privacy check
+   (`"$PY" -I scripts/privacy_check.py --all`, and `--staged` before the commit).
+5. Commit and push authorized, sanitized changes to `research-initialization` only.
+
+**Keep local, never in tracked files:** clinical information, patient-level results, restricted
+research findings (e.g. results derived from data whose publication permission is unclear) and
+private correspondence. Record them in the private companion documents instead, and keep the
+public documents accurate by stating that such work exists or is withheld, without its content.
+
+Preserve existing research checkpoints and restrictions. Documentation updates do not start
+experiments.
+
 ## Public and private layers
 
 This repository is public. Everything Git-tracked must be safe for anyone on the internet to read.
@@ -93,6 +133,7 @@ measurements + video. **No training or fine-tuning unless explicitly requested a
 - `models/` checkpoint cache (`models/hf_cache` = `HF_HOME`; untracked)
 - `runs/` timestamped outputs, each with `manifest.json` and `run.log` (untracked)
 - `docs/` setup notes, methodology, literature and protocols
+- `STATUS.md`, `HANDOFF.md`, `NEXT_STEPS.md` public state, handoff and task tracker (see "Session workflow")
 - `automation/` sanitized `project_status.json` (update it with `STATUS.md` each session) and a checkpoint template;
   no clinical information or unpublished results there. The automation runner lives in a separate project.
 - `private/` local-only clinical layer (untracked)

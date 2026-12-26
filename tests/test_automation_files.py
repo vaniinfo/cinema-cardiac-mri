@@ -31,3 +31,11 @@ def test_automation_files_pass_privacy_rules():
     for f in ("project_status.json", "checkpoint_template.md"):
         rel = f"automation/{f}"
         assert pc.check_file(rel, (ROOT / rel).read_bytes(), pc.load_denylist()) == []
+
+
+def test_next_steps_tracker_sections():
+    t = (ROOT / "NEXT_STEPS.md").read_text(encoding="utf-8")
+    for h in ("## Approved", "## In progress", "## Proposed (not approved)", "## Completed", "## Deferred",
+              "## Open decisions"):
+        assert h in t, h
+    assert pc.check_file("NEXT_STEPS.md", t.encode("utf-8"), pc.load_denylist()) == []

@@ -53,6 +53,16 @@
       "id": "M8-public-release-preparation",
       "date": "2026-12-26",
       "summary": "Clinical details separated into a local-only layer; synthetic examples; privacy check; fresh-install verification."
+    },
+    {
+      "id": "M9-first-public-release",
+      "date": "2026-12-26",
+      "summary": "Initial release pushed: main (default) and research-initialization (working branch)."
+    },
+    {
+      "id": "M10-session-workflow",
+      "date": "2026-12-26",
+      "summary": "Permanent session workflow in CLAUDE.md; NEXT_STEPS.md task tracker created."
     }
   ],
   "approved_tasks": [
@@ -126,14 +136,17 @@
   "tests": {
     "command": "\"$PY\" -m pytest -q",
     "data": "synthetic only",
-    "last_result": "123 passed",
+    "last_result": "124 passed",
     "last_run": "2026-12-26",
     "privacy_check": "passed (scripts/privacy_check.py --all)"
   },
   "git": {
     "branch": "research-initialization",
     "commit": "not recorded here: a file cannot contain the hash of the commit that adds it; use `git rev-parse HEAD`",
-    "pushed": false
+    "pushed": true,
+    "working_branch": "research-initialization",
+    "release_branch": "main",
+    "merge_policy": "no automatic merges into main; no force-push"
   },
   "known_limitations": [
     "Public-data results come from ten ACDC patients; ACDC is in-domain for the ACDC family; results are exploratory.",
@@ -148,5 +161,6 @@
     "Retry scripts/fetch_acdc_testing.py; then run the locked 50-patient benchmark with all nine checkpoints.",
     "Run the RV-convention analysis at full size under the locked protocol.",
     "Approve and run the controlled geometry experiments on public data."
-  ]
+  ],
+  "task_tracker": "NEXT_STEPS.md"
 }
