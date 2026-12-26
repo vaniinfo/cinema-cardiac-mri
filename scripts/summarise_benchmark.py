@@ -1,6 +1,11 @@
-"""Summaries for a public_benchmark run, following docs/protocol_public_benchmark.md section 6. No model run.
+"""Summaries for a public_benchmark run (protocol docs/protocol_public_benchmark.md v0.2 draft, section 6). No model run.
 
-Patient is the unit. Family value per patient = mean of its seeds' metrics (no prediction ensembling).
+Patient is the unit. Corrected on 2026-12-26 (T01, T02; see cinepipe.benchmark_summary): the family absolute error per patient
+is the mean over seeds of |error| (v0.1 used |mean of signed errors|, which lets seed errors cancel); signed bias, absolute
+error of the mean prediction, seed SD and the cancellation across seeds are reported separately; every expected patient x
+checkpoint pair is accounted for; patient-level flags need two observed votes of three.
+
+Output goes to a NEW folder <run>/summary_<timestamp>/; earlier summaries are never overwritten.
 
   "$PY" -I scripts/summarise_benchmark.py --run runs/<..._public_benchmark_pilot>
 """
@@ -8,7 +13,9 @@ Patient is the unit. Family value per patient = mean of its seeds' metrics (no p
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +23,11 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from cinepipe.benchmark import bootstrap_ci  # noqa: E402
+from cinepipe.benchmark import ANALYSIS_DEFINITIONS  # noqa: E402
+from cinepipe.benchmark_summary import (  # noqa: E402
+    account_pairs, checkpoint_flags, error_columns, family_patient_table, family_summary, outcome_missingness,
+    paired_family_differences, patient_flag_counts, reference_sensitivity,
+)
 
 FAMS = ["ACDC", "M&Ms", "M&Ms-2"]
 
@@ -27,144 +38,130 @@ def describe(s: pd.Series) -> dict:
             "q1": s.quantile(0.25), "q3": s.quantile(0.75), "mean_abs": s.abs().mean(), "median_abs": s.abs().median()}
 
 
+def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, failures: pd.DataFrame | None,
+              pids: list[str], models: list[str], out: Path) -> dict[str, pd.DataFrame]:
+    """Write all corrected summaries into `out` (must not exist yet) and return them."""
+    out.mkdir(parents=True, exist_ok=False)
+    fn = error_columns(fn)
+    errs = [c for c in fn.columns if c.startswith("err_")]
+    res: dict[str, pd.DataFrame] = {}
+
+    # T02: accounting of every expected pair, and per-outcome missingness
+    observed = set(zip(fn.model, fn.case))
+    res["pair_accounting"] = account_pairs(pids, models, observed, failures, seg)
+    n_exp = len(pids) * len(models)
+    res["outcome_missingness"] = pd.concat(
+        [outcome_missingness(fn[fn.reference == r], errs, n_exp) for r in sorted(fn.reference.unique())], ignore_index=True)
+
+    # per checkpoint (seed) across patients: descriptive only
+    rows = []
+    for (ref, model, fam, seed), g in fn.groupby(["reference", "model", "family", "seed"]):
+        for c in errs:
+            rows.append({"reference": ref, "model": model, "family": fam, "seed": seed, "outcome": c, **describe(g[c])})
+    for (ref, model, fam, seed, ph, st), g in seg.groupby(["reference", "model", "family", "seed", "phase", "structure"]):
+        for c in ("dice", "hd95_mm", "assd_mm", "basal_min_slice_dice"):
+            if c in g:
+                rows.append({"reference": ref, "model": model, "family": fam, "seed": seed, "outcome": f"{c}_{st}_{ph}",
+                             **describe(g[c].astype(float))})
+    res["per_seed_summary"] = pd.DataFrame(rows)
+
+    # T01: family per patient from seeds, then across patients; segmentation outcomes the same way
+    seg_long = seg.assign(outcome_key=seg.structure + "_" + seg.phase)
+    seg_wide = seg_long.pivot_table(index=["reference", "family", "seed", "model", "case"], columns="outcome_key",
+                                    values=["dice", "basal_min_slice_dice", "hd95_mm"], aggfunc="first")
+    seg_wide.columns = [f"{a}_{b}" for a, b in seg_wide.columns]
+    seg_wide = seg_wide.reset_index()
+    seg_outcomes = [c for c in seg_wide.columns if c.startswith(("dice_", "basal_min_slice_dice_", "hd95_mm_"))]
+    fpt = family_patient_table(fn, errs)
+    fpt_seg = family_patient_table(seg_wide, seg_outcomes)
+    res["family_patient_values"] = pd.concat([fpt, fpt_seg], ignore_index=True)
+    res["per_family_summary"] = family_summary(fpt, len(pids))
+    # segmentation outcomes are scores, not errors: report the per-patient seed mean, not error-specific columns
+    res["per_family_segmentation_summary"] = family_summary(fpt_seg, len(pids)).drop(columns=[
+        "abs_error_of_mean_prediction_mean", "abs_error_of_mean_prediction_median", "signed_bias_mean", "signed_bias_median",
+        "cancellation_across_seeds_mean"]).rename(columns={"abs_error_mean": "value_mean", "abs_error_median": "value_median",
+                                                            "abs_error_ci95": "value_ci95"})
+    res["paired_family_differences"] = paired_family_differences(fpt)
+
+    # descriptive flags (v0.2 definitions; original reference) and patient counts (2-of-3 observed votes)
+    flags = checkpoint_flags(fn, seg, "original")
+    res["checkpoint_flags"] = flags
+    flag_cols = [c for c in flags.columns if c.startswith(("accurate_ef", "large_volume", "poor_local", "high_dice"))]
+    res["patient_flag_counts"] = patient_flag_counts(flags, flag_cols)
+
+    # family agreement on LV EF (seed-averaged signed error per family; complete patients only)
+    f = fpt[(fpt.reference == "original") & (fpt.outcome == "err_lv_ef_model_grid") & fpt.complete]
+    piv = f.pivot(index="case", columns="family", values="signed_mean").dropna()
+    ad = ANALYSIS_DEFINITIONS
+    res["family_agreement_lv_ef"] = pd.DataFrame({
+        "lv_ef_family_range_pp": piv.max(1) - piv.min(1),
+        "families_agree": (piv.max(1) - piv.min(1)) <= ad["family_agreement_ef_range_pp"],
+        "all_families_same_direction_beyond_threshold": piv.gt(ad["high_reference_error_pp"]).all(1)
+        | piv.lt(-ad["high_reference_error_pp"]).all(1)}).reset_index()
+
+    # cancellation (H): per patient mean over seeds, then across patients; regions are mutually exclusive (T03)
+    cc = [c for c in seg.columns if c.startswith("cancel_")]
+    if cc:
+        cz = seg[seg.structure.isin(["lv_cavity", "rv_cavity"])].dropna(subset=["cancel_total_ml"])
+        pp = cz.groupby(["reference", "family", "structure", "phase", "case"])[cc].mean().reset_index()
+        agg = pp.groupby(["reference", "family", "structure", "phase"])[cc].mean()
+        agg.insert(0, "n_patients", pp.groupby(["reference", "family", "structure", "phase"]).size())
+        agg["max_abs_partition_residual_ml"] = (cz.assign(r=(cz.cancel_basal_ml + cz.cancel_mid_ml + cz.cancel_apical_ml
+                                                              - cz.cancel_total_ml).abs())
+                                                .groupby(["reference", "family", "structure", "phase"]).r.max())
+        res["cancellation_summary"] = agg.reset_index()
+
+    # outliers: beyond 1.5 IQR of the per-family seed-averaged signed error, original reference
+    rows = []
+    fo = fpt[(fpt.reference == "original") & fpt.complete]
+    for (fam, oc), g in fo[fo.outcome.isin(["err_lv_ef_model_grid", "err_rv_ef_model_grid", "err_lv_edv_model_grid",
+                                             "err_rv_edv_model_grid"])].groupby(["family", "outcome"]):
+        q1, q3 = g.signed_mean.quantile(0.25), g.signed_mean.quantile(0.75)
+        for _, r in g[(g.signed_mean < q1 - 1.5 * (q3 - q1)) | (g.signed_mean > q3 + 1.5 * (q3 - q1))].iterrows():
+            rows.append({"family": fam, "outcome": oc, "case": r.case, "signed_mean": round(r.signed_mean, 2)})
+    res["outliers"] = pd.DataFrame(rows, columns=["family", "outcome", "case", "signed_mean"])
+
+    # F, reframed (T05): sensitivity of family errors and rankings to the reference; only if both references were scored
+    if {"original", "refined_rv"} <= set(fn.reference):
+        res["rv_reference_sensitivity"] = reference_sensitivity(
+            fpt, ["err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"])
+        if rvb is not None and not rvb.empty:
+            b = rvb.copy()
+            for k in ("original", "refined"):
+                b[f"basal_vol_err_{k}"] = b["basal_rv_vol_pred_ml"] - b[f"basal_rv_vol_{k}_ml"]
+                b[f"abs_basal_vol_err_{k}"] = b[f"basal_vol_err_{k}"].abs()
+            cols = ["basal_rv_dice_original", "basal_rv_dice_refined", "basal_vol_err_original", "basal_vol_err_refined",
+                    "abs_basal_vol_err_original", "abs_basal_vol_err_refined"]
+            pp = b.groupby(["family", "case", "phase"])[cols].mean().reset_index()
+            agg = pp.groupby(["family", "phase"])[cols].mean()
+            agg.insert(0, "n_patients", pp.groupby(["family", "phase"]).size())
+            res["rv_basal_by_reference"] = agg.reset_index()
+
+    for k, df in res.items():
+        df.round(4).to_csv(out / f"{k}.csv", index=False)
+    (out / "README.txt").write_text(
+        "Corrected summaries (protocol v0.2 draft; T01/T02). Research prototype - not clinically validated.\n"
+        "Primary family absolute error per patient = mean over seeds of |error|. Patient-level flags: >= 2 observed votes of 3.\n"
+        "Per-patient files (family_patient_values, checkpoint_flags, outliers) stay local; publish aggregates only.\n"
+        f"Analysis definitions: {json.dumps(ANALYSIS_DEFINITIONS)}\n", encoding="utf-8")
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", type=Path, required=True)
     a = ap.parse_args()
     run = a.run.resolve()
-    out = run / "summary"
-    out.mkdir(exist_ok=True)
+    man = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
     seg = pd.read_csv(run / "segmentation_metrics.csv")
     fn = pd.read_csv(run / "function_metrics.csv")
-    rvb = pd.read_csv(run / "rv_basal_convention.csv")
-
-    # function errors per patient (model grid primary, native secondary)
-    for v in ("lv", "rv"):
-        for q in ("edv", "esv"):
-            for g in ("model_grid", "native"):
-                fn[f"err_{v}_{q}_{g}"] = fn[f"{v}_{q}_{g}_ml"] - fn[f"{v}_{q}_ref_ml"]
-        for g in ("model_grid", "native"):
-            fn[f"err_{v}_ef_{g}"] = fn[f"{v}_ef_{g}"] - fn[f"{v}_ef_ref"]
-    fn["err_lv_mass_model_grid"] = fn["lv_mass_model_grid_g"] - fn["lv_mass_ref_g"]
-    errs = [c for c in fn.columns if c.startswith("err_")]
-
-    rows = []
-    for (ref, model, fam, seed), g in fn.groupby(["reference", "model", "family", "seed"]):
-        for c in errs:
-            rows.append({"reference": ref, "model": model, "family": fam, "seed": seed, "outcome": c, **describe(g[c])})
-    dseg = seg.groupby(["reference", "model", "family", "seed", "phase", "structure"])
-    for (ref, model, fam, seed, ph, st), g in dseg:
-        for c in ("dice", "hd95_mm", "assd_mm"):
-            rows.append({"reference": ref, "model": model, "family": fam, "seed": seed, "outcome": f"{c}_{st}_{ph}", **describe(g[c])})
-    pd.DataFrame(rows).round(3).to_csv(out / "per_seed_summary.csv", index=False)
-
-    # family per patient = mean over seeds; variability
-    fam_pp = fn.groupby(["reference", "family", "case"])[errs].mean().reset_index()
-    seed_sd = fn.groupby(["reference", "family", "case"])[errs].std(ddof=1).reset_index()
-    rows = []
-    for (ref, fam), g in fam_pp.groupby(["reference", "family"]):
-        for c in errs:
-            r = {"reference": ref, "family": fam, "outcome": c, **describe(g[c])}
-            ci = bootstrap_ci(g[c].abs())
-            r["mean_abs_ci95"] = None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}"
-            r["within_family_seed_sd_median"] = seed_sd[(seed_sd.reference == ref) & (seed_sd.family == fam)][c].median()
-            rows.append(r)
-    between = fam_pp.groupby(["reference", "case"])[errs].std(ddof=1).reset_index()
-    for ref, g in between.groupby("reference"):
-        for c in errs:
-            rows.append({"reference": ref, "family": "between families", "outcome": c, "n_patients": g[c].notna().sum(),
-                         "between_family_sd_median": g[c].median()})
-    pd.DataFrame(rows).round(3).to_csv(out / "per_family_summary.csv", index=False)
-
-    # paired family comparisons (absolute error), bootstrap CI over patients
-    rows = []
-    for ref, g in fam_pp.groupby("reference"):
-        w = {c: g.pivot(index="case", columns="family", values=c).abs() for c in errs}
-        for c, tab in w.items():
-            for f1, f2 in (("ACDC", "M&Ms-2"), ("ACDC", "M&Ms"), ("M&Ms", "M&Ms-2")):
-                d = (tab[f1] - tab[f2]).dropna()
-                ci = bootstrap_ci(d)
-                rows.append({"reference": ref, "outcome": c, "comparison": f"|{f1}| - |{f2}|", "n_patients": len(d),
-                             "mean_paired_difference": d.mean(), "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}",
-                             "patients_favouring_second": int((d > 0).sum()), "patients_favouring_first": int((d < 0).sum())})
-    pd.DataFrame(rows).round(3).to_csv(out / "paired_family_differences.csv", index=False)
-
-    # Phase F: shift of RV error between references, per family (paired per patient), and ranking change
-    rv = fn[["reference", "family", "seed", "case", "err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"]]
-    piv = rv.pivot_table(index=["family", "seed", "case"], columns="reference").dropna()
-    rows = []
-    for c in ("err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"):
-        shift = (piv[(c, "refined_rv")].abs() - piv[(c, "original")].abs()).groupby(level=["family", "case"]).mean()
-        for fam in FAMS:
-            d = shift.xs(fam, level="family")
-            ci = bootstrap_ci(d)
-            rows.append({"outcome": c, "family": fam, "n_patients": len(d), "mean_change_in_abs_error_refined_minus_original": d.mean(),
-                         "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}", "patients_closer_to_original": int((d > 0).sum()),
-                         "patients_closer_to_refined": int((d < 0).sum())})
-    b = rvb.copy()
-    for k in ("original", "refined"):
-        b[f"basal_vol_err_{k}"] = b["basal_rv_vol_pred_ml"] - b[f"basal_rv_vol_{k}_ml"]
-    bb = b.groupby(["family", "case", "phase"])[["basal_rv_dice_original", "basal_rv_dice_refined", "basal_vol_err_original",
-                                                  "basal_vol_err_refined", "most_basal_rv_mm_from_stack_base_pred",
-                                                  "most_basal_rv_mm_from_stack_base_original",
-                                                  "most_basal_rv_mm_from_stack_base_refined"]].mean().reset_index()
-    for (fam, ph), g in bb.groupby(["family", "phase"]):
-        rows.append({"outcome": f"basal_rv_{ph}", "family": fam, "n_patients": g["case"].nunique(),
-                     "basal_dice_original_mean": g["basal_rv_dice_original"].mean(), "basal_dice_refined_mean": g["basal_rv_dice_refined"].mean(),
-                     "basal_vol_err_original_mean_ml": g["basal_vol_err_original"].mean(),
-                     "basal_vol_err_refined_mean_ml": g["basal_vol_err_refined"].mean(),
-                     "most_basal_pred_minus_original_mm_mean": (g["most_basal_rv_mm_from_stack_base_pred"] - g["most_basal_rv_mm_from_stack_base_original"]).mean(),
-                     "most_basal_pred_minus_refined_mm_mean": (g["most_basal_rv_mm_from_stack_base_pred"] - g["most_basal_rv_mm_from_stack_base_refined"]).mean()})
-    pd.DataFrame(rows).round(3).to_csv(out / "rv_convention_summary.csv", index=False)
-    rank = (fam_pp.assign(abs_rvef=fam_pp["err_rv_ef_model_grid"].abs()).groupby(["reference", "family"])["abs_rvef"].mean()
-            .unstack("reference").round(2))
-    rank["rank_original"] = rank["original"].rank()
-    rank["rank_refined"] = rank["refined_rv"].rank()
-    rank.to_csv(out / "rv_ranking_by_reference.csv")
-
-    # Phase H descriptive flags (definitions fixed in the protocol, section 5), original reference, per model x patient
-    o = fn[fn.reference == "original"].copy()
-    s_o = seg[seg.reference == "original"]
-    rows = []
-    for _, r in o.iterrows():
-        sg = s_o[(s_o.model == r.model) & (s_o.case == r.case)]
-        for v in ("lv", "rv"):
-            st = "lv_cavity" if v == "lv" else "rv_cavity"
-            ss = sg[sg.structure == st]
-            big_vol = any(abs(r[f"err_{v}_{q}_model_grid"]) >= 0.10 * r[f"{v}_{q}_ref_ml"] for q in ("edv", "esv"))
-            rows.append({"model": r.model, "family": r.family, "case": r.case, "ventricle": v.upper(),
-                         "ef_error": r[f"err_{v}_ef_model_grid"], "accurate_ef": abs(r[f"err_{v}_ef_model_grid"]) <= 5,
-                         "large_volume_error": big_vol, "min_dice": ss["dice"].min(), "max_hd95_mm": ss["hd95_mm"].max(),
-                         "high_dice": bool((ss["dice"] >= 0.90).all()), "poor_local": bool((ss["hd95_mm"] >= 10).any()),
-                         "basal_cancel_ED": ss[ss.phase == "ED"]["cancel_basal_ml"].iloc[0], "apical_cancel_ED": ss[ss.phase == "ED"]["cancel_apical_ml"].iloc[0],
-                         "abs_slice_sum_minus_abs_total_ED": ss[ss.phase == "ED"]["cancel_abs_slice_sum_ml"].iloc[0] - abs(ss[ss.phase == "ED"]["cancel_total_ml"].iloc[0])})
-    h = pd.DataFrame(rows)
-    h["accurate_ef_but_large_volume_or_poor_local"] = h.accurate_ef & (h.large_volume_error | h.poor_local)
-    h.round(3).to_csv(out / "phase_h_flags.csv", index=False)
-    # patient-level counts (protocol: patient is the unit): a flag counts for a patient-family pair if true for >= 2 of 3 seeds
-    flags = ["accurate_ef", "large_volume_error", "poor_local", "high_dice", "accurate_ef_but_large_volume_or_poor_local"]
-    pp = h.groupby(["family", "ventricle", "case"])[flags].mean().ge(2 / 3)
-    cnt = pp.groupby(["family", "ventricle"]).sum()
-    cnt.insert(0, "n_patients", pp.groupby(["family", "ventricle"]).size())
-    cnt.to_csv(out / "phase_h_patient_counts.csv")
-    # NOTE (known defect, 2026-12-25): poor_local uses HD95 >= 10 mm only; the protocol v0.1 also names basal slice Dice < 0.70,
-    # which the scoring does not yet output. HD95 >= 10 mm is degenerate for 10 mm slices. Fix with protocol v0.2 before locking.
-    fam_ef = fam_pp[fam_pp.reference == "original"].pivot(index="case", columns="family", values="err_lv_ef_model_grid")
-    agree = pd.DataFrame({"lv_ef_family_range": fam_ef.max(1) - fam_ef.min(1),
-                          "all_families_same_direction_over_5pp": (fam_ef.gt(5).all(1) | fam_ef.lt(-5).all(1))})
-    agree.round(2).to_csv(out / "phase_h_family_agreement_lv.csv")
-
-    # outliers: beyond 1.5 IQR per family, original reference, key outcomes
-    rows = []
-    fo = fam_pp[fam_pp.reference == "original"]
-    for fam, g in fo.groupby("family"):
-        for c in ("err_lv_ef_model_grid", "err_rv_ef_model_grid", "err_lv_edv_model_grid", "err_rv_edv_model_grid"):
-            q1, q3 = g[c].quantile(0.25), g[c].quantile(0.75)
-            for _, r in g[(g[c] < q1 - 1.5 * (q3 - q1)) | (g[c] > q3 + 1.5 * (q3 - q1))].iterrows():
-                rows.append({"family": fam, "outcome": c, "case": r.case, "value": round(r[c], 2)})
-    pd.DataFrame(rows, columns=["family", "outcome", "case", "value"]).to_csv(out / "outliers.csv", index=False)
-    fails = run / "failures.csv"
-    print("failures:", len(pd.read_csv(fails)) if fails.exists() else 0, "| written:", out.relative_to(ROOT).as_posix())
+    rvb_p, fail_p = run / "rv_basal_convention.csv", run / "failures.csv"
+    rvb = pd.read_csv(rvb_p) if rvb_p.exists() else None
+    fails = pd.read_csv(fail_p) if fail_p.exists() else None
+    models = list(man.get("checkpoints", {})) or sorted(fn.model.unique())
+    out = run / f"summary_{datetime.now():%Y%m%d_%H%M%S}"
+    summarise(seg, fn, rvb, fails, man["cases"], models, out)
+    print("written:", out.relative_to(ROOT).as_posix())
 
 
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ anatomical reasons behind its errors.
 | RQ3 | Can disagreement between models and simple coverage flags identify unreliable results? (deferred until enough cases exist) |
 | RQ4 | How much do measurements change because the model works on a 10 mm slice grid while clinical stacks are often thinner? |
 | RQ5 | How often do accurate-looking EF values hide anatomically wrong outlines (errors that cancel)? |
-| T10 | Do the three model families follow the annotation convention of their training data at the RV base, and do their rankings change when the reference convention changes? |
+| T10 | How much do each model family's RV errors, and the family ranking, change when the RV reference changes from the original ACDC masks to RVOT-inclusive refined masks? (The three training datasets share one written annotation SOP, so this measures reference sensitivity, not learned conventions.) |
 
 Details, novelty reasoning and claims we deliberately avoid: [docs/research_topics.md](docs/research_topics.md),
 [docs/novelty_matrix.md](docs/novelty_matrix.md).
@@ -90,7 +90,7 @@ strain analysis is **not** provided: regional correspondence has not been establ
  metrics vs expert masks:                volumes / EF vs clinical report values (numerical agreement only)
  Dice, surface distance,                 reference categories A/B/C; eligibility rules
  EF and volume errors,                   blinded physician slice review (designed, not started)
- RV convention (original vs refined)             |
+ RV reference sensitivity (orig. vs refined)     |
        |                                         |
        +----------->  error attribution: base, RV outflow tract, phase choice, resampling  <-----+
 ```
@@ -173,7 +173,7 @@ data, known installation issues): [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY
 
 **Planned (not yet done)**
 - Full 50-patient ACDC benchmark with all nine checkpoints under a locked protocol (blocked: data server unreachable).
-- RV-convention experiment at full size; controlled geometry experiments with the model.
+- RV reference-sensitivity experiment at full size; controlled geometry experiments with the model (design revised, awaiting approval).
 - Blinded physician review of model outlines (design only: [docs/physician_review_design.md](docs/physician_review_design.md)).
 - Independent clinical evaluation (research objective): agreement with clinical report values and blinded expert review on
   routine examinations, analysed locally. No clinical data or results are published in this repository.

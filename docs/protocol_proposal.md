@@ -7,7 +7,7 @@ Research prototype; not clinically validated. Background: `docs/novelty_matrix.m
 ## 1. Aims
 - Primary (P): agreement of the three released CineMA SAX checkpoints (ACDC, M&Ms, M&Ms-2), applied unchanged, with clinical
   measurements on independent routine clinical exams, LV and RV separately, and the anatomical sources of disagreement.
-- Secondary S1: convention inheritance on public data (original vs refined ACDC RV-base labels).
+- Secondary S1: RV reference sensitivity on public data (original vs refined ACDC RV-base labels; reframed 2026-12-26).
 - Secondary S2: geometry and reconstruction effects on public data with expert masks.
 - Secondary S3 (within P): how often apparently accurate EF coexists with reader-identified contour errors.
 - Exploratory E1: per-case disagreement and consistency flags, described, not evaluated as a classifier.
@@ -59,12 +59,14 @@ Research prototype; not clinically validated. Background: `docs/novelty_matrix.m
   report numbers shown; one-page tick-box sheet per exam (user preference). Second reader on a subset if available, to measure
   reader spread. Answers recorded word for word; definite vs tentative kept apart; no data changes from answers.
 
-### S1. Convention inheritance (public) [APPROVAL: download refined labels and 40 ACDC test cases]
+### S1. RV reference sensitivity (public) [APPROVAL: download refined labels and 40 ACDC test cases]
 - Run the three released checkpoints (inference only) on ACDC test patients; score RV against original and refined RV-base labels.
 - Outcomes: RV EDV/ESV/EF error per label set and checkpoint; per-slice RV volume at the two most basal slices; Dice.
-- Expectation to test (written now): the ACDC checkpoint agrees better with the original labels than the M&Ms-2 checkpoint does,
-  and all three underestimate RV basal volume relative to the refined labels. Disproved if the pattern does not differ by
-  checkpoint.
+- Question (reframed 2026-12-26, T05; detail in `docs/protocol_public_benchmark.md`): how much do each family's RV errors and the
+  family ranking change between the two references? The three training datasets share one written SOP, so family differences are
+  described, not attributed to learned conventions. No sensitivity would be shown by paired changes with CIs including zero and an
+  unchanged ranking. (The earlier expectation, ACDC closer to the original labels than M&Ms-2, assumed convention differences
+  that the shared SOP does not support; it is withdrawn.)
 
 ### S2. Geometry and reconstruction (public) [APPROVAL: this changes model input spacing in an experiment]
 - On ACDC patients with expert masks: (a) measure expert masks on their native grid vs after resampling to 1 x 1 x 10 mm

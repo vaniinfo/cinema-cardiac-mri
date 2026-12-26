@@ -172,7 +172,8 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/geometry_roundtrip.py --pilot-run runs/<ACDC pilot run>   # label-only geometry round trip
 "$PY" -I scripts/fetch_acdc_testing.py                                 # download remaining ACDC test patients (raw, unchanged)
 "$PY" -I scripts/public_benchmark.py --set pilot --reproduce runs/<ACDC pilot run>   # 9 checkpoints; --set locked needs the protocol lock
-"$PY" -I scripts/summarise_benchmark.py --run runs/<public_benchmark run>
+"$PY" -I scripts/summarise_benchmark.py --run runs/<public_benchmark run>   # corrected summaries, new summary_<time> folder
+"$PY" -I scripts/rescore_benchmark.py --run runs/<public_benchmark run>     # re-score saved predictions, original labels only; no inference
 ```
 
 ## Environment rules

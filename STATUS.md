@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-26. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-26 (after tasks T01-T09). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -69,6 +69,27 @@ Contributors without that file can use everything below.
 - Protocol for the full benchmark: `docs/protocol_public_benchmark.md` v0.1, **draft, not locked**. The locked run is refused
   by the code until a lock file with the protocol's hash exists.
 
+### Protocol v0.2 draft and corrected pilot summaries (2026-12-26; tasks T01-T09, approved by the research lead)
+
+- **Summary method corrected (T01, T02).** A family's error per patient is now the mean over its three seeds of the absolute
+  error. Before, it was the absolute value of the seeds' average signed error, which lets opposite seed errors cancel and
+  understated single-checkpoint error. Signed bias, error of the seed-averaged prediction, seed SD and the cancellation across
+  seeds are reported separately. Every expected patient x checkpoint pair is accounted for; patient-level flags need two observed
+  votes of three, otherwise they are indeterminate.
+- **Scoring (T03, T04).** Basal, mid and apical regions no longer overlap on short stacks, so they add up exactly to the total
+  error. New outcome: minimum basal per-slice Dice with explicit empty-slice rules; "poor local contour" now uses it (< 0.70, with
+  0.60/0.80 sensitivity); HD95 is continuous only.
+- **Re-scoring of the saved pilot predictions (T09; no inference; original labels only).** All 90 patient x checkpoint pairs
+  scored; every earlier metric reproduced (rounding-level differences only). Corrected family absolute errors are 0 to 0.9 units
+  larger than before (largest change: RV EF, ACDC family 4.60 -> 5.13 pp); the order of the families did not change. Details and
+  limits: `docs/public_reference_validation.md`.
+- **RV question reframed (T05).** The three training datasets share one written annotation SOP, so the RV experiment now measures
+  how much each family's RV errors and the family ranking depend on the reference (original vs refined), not learned conventions.
+- **Geometry design revised (T06)** and **lock checks strengthened (T07)**: the lock now fixes protocol, cohort, code,
+  checkpoints, references and analysis definitions. The real lock was not created.
+- `docs/protocol_public_benchmark.md` is now **v0.2, a draft for review: not approved, not locked.**
+- Data download retried (T08): the official ACDC server was still unreachable.
+
 ### Repository preparation for public release (2026-12-26)
 
 - Clinical details are read from a local-only configuration file, never from tracked code. Synthetic examples, data schemas and
@@ -82,17 +103,18 @@ Contributors without that file can use everything below.
 
 ## Blockers
 
-- The ACDC data server (humanheart-project.creatis.insa-lyon.fr) was unreachable for all 18 download attempts between
-  2026-12-25 21:55 and 2026-12-26 00:51. The 40 remaining test patients are not downloaded. `scripts/fetch_acdc_testing.py` can
-  be rerun; no alternative source will be used without approval.
+- The official ACDC data server (humanheart-project.creatis.insa-lyon.fr) was unreachable for all 18 download attempts between
+  2026-12-25 21:55 and 2026-12-26 00:51, and again for all 6 attempts on 2026-12-26 between 09:09 and 09:36 (T08). The 40 remaining
+  test patients are not downloaded. `scripts/fetch_acdc_testing.py` can be rerun; no alternative source will be used without
+  approval.
 
 ## Decisions pending (research lead)
 
-1. Protocol v0.2: replace the degenerate "poor local agreement" flag (HD95 only) with a minimum basal-slice Dice below 0.70,
-   then lock the protocol.
-2. Accept the reframed RV-convention experiment (shared SOP; original vs refined labels).
+Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
+1. Review protocol v0.2 (draft) and the corrected pilot summaries; approve it and create the lock.
+2. Approve the revised geometry design (protocol section 9) before any model-sensitivity run (T10).
 3. What to do if the ACDC server stays down.
-4. Geometry experiment part 3 variations.
+4. Usage and publication permission for the refined RV labels; a licence for this repository.
 
 ## Limitations
 
@@ -102,7 +124,6 @@ Contributors without that file can use everything below.
 
 ## Next step
 
-See `NEXT_STEPS.md` for every task by status.
-
-Stopped at a review checkpoint. Do not run the locked 40-case benchmark until the protocol is approved and locked and the data
-are available. No training or fine-tuning without an explicit decision.
+See `NEXT_STEPS.md` for every task by status. Stopped at the review checkpoint after T01-T09: protocol v0.2 needs the research
+lead's review before any lock, the locked run needs the data (server down), and geometry model runs need approval of the design.
+No new inference, training or clinical work was done in this step.

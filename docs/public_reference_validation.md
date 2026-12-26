@@ -153,8 +153,9 @@ For the two M&Ms checkpoints the mean absolute LV EF error (4.6 points) is well 
 - **The one 5 mm stack in the pilot:** results are in the same range as the others (LV Dice 0.94-0.95 at ED). Its predictions
   were still made on 10 mm model slices.
 
-We do not assign causes. Two that cannot be separated here: model error, and a difference between
-the contouring convention the M&Ms models learned and the ACDC reference convention.
+We do not assign causes. Possible explanations that cannot be separated here: model error; differences in how the shared
+annotation SOP (ACDC, M&Ms and M&Ms-2 state the same one) was applied by different annotators and centres; and population or
+scanner differences between the training data and ACDC.
 
 ### Basal and apical slices against mid slices (LV cavity, per slice)
 
@@ -186,9 +187,42 @@ This compares our choice with the dataset's stated frames. We do not know how AC
 ### What the pilot supports, and its limits
 
 - **Supported:** on these 10 eligible ACDC cases, the pipeline (preprocessing, model grid, nearest-neighbour restoration, integration) reproduces expert LV masks closely for the `acdc` checkpoint at the reference phases (LV EF within 2 points in every case). The chain of code is therefore not broken.
-- **Not supported:** any statement about accuracy on clinical data, and any choice of checkpoint for another vendor's data. The `acdc` checkpoint was tested on its own dataset's test split; that is the expected best case for it and says nothing about which checkpoint suits another scanner. ACDC is one hospital on Siemens scanners with mostly 10 mm slice spacing. The `acdc` result is same-dataset performance. The two M&Ms checkpoints show that performance can fall substantially on data from another source, at least as measured against that source's convention.
+- **Not supported:** any statement about accuracy on clinical data, and any choice of checkpoint for another vendor's data. The `acdc` checkpoint was tested on its own dataset's test split; that is the expected best case for it and says nothing about which checkpoint suits another scanner. ACDC is one hospital on Siemens scanners with mostly 10 mm slice spacing. The `acdc` result is same-dataset performance. The two M&Ms checkpoints show that performance can fall substantially on data from another source, at least as measured against that dataset's reference masks.
 - **Size:** 10 cases, 2 per diagnosis group. Ranges are descriptive. No confidence intervals or significance tests are given, and none would be meaningful.
 - **Label noise:** one expert per case; no inter-observer reference.
+
+### Corrected nine-checkpoint pilot summaries (2026-12-26, tasks T01-T04, T09)
+
+The nine-checkpoint pilot (same ten patients, three seeds per family, original ACDC masks only) was re-scored from its saved
+predictions with the corrected summary method of protocol v0.2 (draft). No model was run. Re-scoring reproduced every earlier
+per-checkpoint metric for all 90 patient x checkpoint pairs (differences only at floating-point rounding). None of the 90 pairs
+failed, none was missing and no outcome was undefined.
+
+What changed: earlier, a family's error for a patient was the absolute value of the *average* of its three seeds' signed errors.
+When one seed overestimates and another underestimates, those errors cancel, so that value understated how far a single checkpoint
+is from the reference. The corrected value averages the three seeds' *absolute* errors. Mean over the ten patients, model grid:
+
+| Outcome | ACDC (earlier -> corrected) | M&Ms | M&Ms-2 |
+|---|---|---|---|
+| LV EF, absolute error (pp) | 0.99 -> 1.01 | 4.37 -> 4.40 | 4.48 -> 4.65 |
+| RV EF, absolute error (pp) | 4.60 -> 5.13 | 3.37 -> 3.54 | 6.57 -> 7.08 |
+| LV EDV, absolute error (ml) | 4.03 -> 4.37 | 7.98 -> 7.98 | 5.20 -> 6.04 |
+| RV EDV, absolute error (ml) | 8.11 -> 8.11 | 14.13 -> 14.43 | 16.11 -> 16.20 |
+| LV mass, absolute error (g) | 7.29 -> 8.16 | 13.52 -> 13.78 | 8.20 -> 8.81 |
+| RV EF, signed bias (pp) | +3.99 | -1.81 | -5.73 |
+| RV EF, seed SD (median over patients, pp) | 2.82 | 1.51 | 1.15 |
+
+- The corrected errors are larger by 0 to 0.9 units, most where seeds disagree most. The earlier value is exactly the "absolute
+  error of the mean prediction", which is still reported, separately.
+- The order of the three families by absolute error is the same under both methods for every absolute-error row above.
+- Patient-level flag counts did not change under the new two-of-three observed-vote rule: with no missing seeds, the old and new
+  rules give the same answer. The rule matters only when seeds fail or outcomes are undefined.
+- "Poor local contour" is now the minimum basal per-slice Dice below 0.70 instead of HD95 >= 10 mm. Patients flagged (LV / RV):
+  ACDC 1 / 4, M&Ms 3 / 7, M&Ms-2 3 / 5 (with the HD95 rule: 1 / 4, 3 / 7, 4 / 5). At the 0.60 and 0.80 sensitivity thresholds:
+  LV 1-2, 3-4 and 3 patients; RV 4-5, 5-7 and 5-6 patients.
+- In these ten stacks the basal and apical regions never overlapped, so the T03 correction changes no pilot value.
+- Limits as above: ten previously examined patients, ACDC in-domain for the ACDC family, exploratory. Results against the refined
+  RV labels are withheld.
 
 ## 6. Questions public data cannot answer for a clinical examination
 

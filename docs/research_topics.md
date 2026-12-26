@@ -35,7 +35,7 @@ validated. Last revised 2026-12-26.
 | 5 | Expand the public ACDC pilot from 10 to 50 cases | Supporting evidence | Approved; data server unreachable so far |
 | 6 | Quality of clinical reports as a reference standard | Limitations | Rule: report values kept as printed; arithmetic inconsistencies flagged |
 | 9 | How often do accurate-looking numbers hide wrong contours? (RQ5) | Part of 2 | Hypothesis |
-| 10 | Annotation-convention inheritance (original vs refined RV-base labels) | Secondary aim, public data | Pilot run; results withheld pending label permissions |
+| 10 | RV reference sensitivity (original vs refined RV-base labels) | Secondary aim, public data | Pilot run; results withheld pending label permissions |
 | 7 | Regional wall motion from the cine videos | Later phase | Withheld |
 | 8 | Scar segmentation (EMIDEC fine-tuning) | Later phase | On hold |
 
@@ -96,13 +96,15 @@ validated. Last revised 2026-12-26.
 - Tightens error estimates on data with expert masks. Limits: ACDC is in-domain for one family; it cannot choose a checkpoint for
   other scanners. Protocol: `docs/protocol_public_benchmark.md` (draft, not locked).
 
-## Topic 10. Annotation-convention inheritance
+## Topic 10. RV reference sensitivity (reframed 2026-12-26, T05)
 
+- Question: how much do each family's RV error estimates, and the ranking of the three families, change when the reference is the
+  original ACDC masks rather than the RVOT-inclusive refined masks (Zhao 2024)?
 - ACDC, M&Ms and M&Ms-2 state the *same* annotation SOP (M&Ms paper: "we chose to apply the SOP that was already used by the ACDC
-  challenge"; RV excludes the pulmonary artery). So differences between families cannot be called "different written
-  conventions". The experiment asks whether all families follow that SOP rather than an RVOT-inclusive convention (Zhao 2024
-  refined labels), and whether family rankings change with the reference. Population, scanners and initialisation are alternative
-  explanations and are written into the protocol.
+  challenge"; RV excludes the pulmonary artery; M&Ms-2 adds long-axis guidance for the basal RV slice). So this is not a test of
+  different learned conventions, and family differences are not attributed to conventions. How the SOP was applied, population,
+  scanners and initialisation remain possible explanations (protocol section 8). The real convention contrast is the shared SOP
+  vs RVOT inclusion.
 
 ## Topics 7-8. Later phases
 

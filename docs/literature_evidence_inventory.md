@@ -141,7 +141,8 @@ ICC = intraclass correlation; r = Pearson correlation. pp = percentage points.
 - Gionanidis Supp. Table S10 (Philips-specific RVEF MAE) and their STACOM 2026 "Silent failures of RVEF" paper (no DOI found).
 - CineMA reference list: confirm Rescan = Bhuva 2019 data and Kaggle = 2015 Data Science Bowl.
 - Which CineMA variant Jacob 2025 and Guo 2026 used.
-- M&Ms paper SOP text; ACDC SOP from the original site (only a quoted snippet seen).
+- ~~M&Ms paper SOP text~~ resolved 2026-12-25 (quote verified; see the additions below). Still open: the full SOP documents of
+  ACDC and M&Ms (only a quoted snippet of the ACDC SOP has been read).
 - Huang 2026 LVNC: whether CineMA was included.
 
 ## Additions and corrections, 2026-12-25 (second pass, Phase A of the approved plan)

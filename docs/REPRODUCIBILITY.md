@@ -70,7 +70,8 @@ The locked 50-patient run unpacks its own files from `data/raw/acdc/testing_rema
 | ACDC technical pilot (10 patients, 3 seed-0 checkpoints) | Completed | `"$PY" -I scripts/public_reference_pilot.py` |
 | Nine-checkpoint pilot benchmark (original labels; refined-label results withheld, see `THIRD_PARTY_NOTICES.md`) | Completed (exploratory) | `"$PY" -I scripts/public_benchmark.py --set pilot --reproduce runs/<pilot run>` then `"$PY" -I scripts/summarise_benchmark.py --run runs/<benchmark run>` |
 | Geometry round trip, labels only (no model) | Completed | `"$PY" -I scripts/geometry_roundtrip.py --pilot-run runs/<pilot run>` |
-| Full 50-patient ACDC benchmark | Planned; refused by the code until `docs/protocol_public_benchmark.md` is approved and locked by hash in `configs/public_benchmark_lock.json` | `"$PY" -I scripts/public_benchmark.py --set locked` |
+| Corrected pilot summaries (protocol v0.2 draft: seed averaging, accounting, exclusive regions, minimum basal slice Dice; original labels only) | Completed 2026-12-26 (no inference) | `"$PY" -I scripts/rescore_benchmark.py --run runs/<nine-checkpoint pilot run>` |
+| Full 50-patient ACDC benchmark | Planned; refused by the code until protocol v0.2 is approved and the research lead creates `configs/public_benchmark_lock.json` (protocol, cohort, code, checkpoint, reference and analysis-definition hashes) | `"$PY" -I scripts/public_benchmark.py --set locked` |
 | Controlled geometry experiments with the model | Planned | Protocol section 9 |
 | Blinded physician review | Design only | `docs/physician_review_design.md` |
 

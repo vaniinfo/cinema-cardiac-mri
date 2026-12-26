@@ -2,8 +2,9 @@
 
 Protocol: docs/protocol_public_benchmark.md. Two case sets:
   pilot   the 10 ACDC test patients examined on 2026-11-29 (data/raw/acdc/selection.json): implementation verification only
-  locked  the remaining 40 ACDC test patients: refused unless configs/public_benchmark_lock.json exists and its recorded
-          sha256 of the protocol matches the current protocol file (the user creates the lock after approving the protocol)
+  locked  the remaining 40 ACDC test patients: refused unless configs/public_benchmark_lock.json exists, is approved by the
+          research lead, and matches the current protocol, cohort, code, checkpoints, references and analysis definitions
+          (cinepipe.benchmark_lock; the lead creates the lock after approving the protocol)
 Every prediction is scored against BOTH the original ACDC masks and the Zhao 2024 refined RV masks (identical predictions).
 Model-space predictions (model grid) and native-space restorations (nearest neighbour, scan grid) are written to separate
 folders. Patient is the unit: seeds, phases and slices are never counted as patients.
@@ -33,34 +34,28 @@ import SimpleITK as sitk  # noqa: E402
 import torch  # noqa: E402
 
 from cinepipe import DISCLAIMER  # noqa: E402
-from cinepipe.benchmark import (  # noqa: E402
-    LV, MYO, MYO_DENSITY_G_PER_ML, RV, apical_slab, base_is_low_index, basal_distance_mm, basal_slab, cancellation, dice, ef,
-    most_basal_slice, per_slice_volumes_ml, slab_dice, surface_errors_mm, volume_ml,
-)
+from cinepipe.benchmark import LV, MYO  # noqa: E402
+from cinepipe.benchmark_lock import current_record, verify_lock  # noqa: E402
+from cinepipe.benchmark_scoring import FAMILY, load_case as _load_case, score  # noqa: E402
 from cinepipe.checkpoint import load_model_config, load_segmentation_model  # noqa: E402
-from cinepipe.convert import Grid, write_4d  # noqa: E402
+from cinepipe.convert import Grid, write_4d  # noqa: E402,F401
 from cinepipe.preprocess import label_centroid_lps, labels_model_to_native, model_grid, native_to_model  # noqa: E402
 from cinepipe.segment import segment_cine  # noqa: E402
 
 sitk.ProcessObject.SetGlobalWarningDisplay(False)
 MODELS = [f"{d}_sax_{s}" for d in ("acdc", "mnms", "mnms2") for s in (0, 1, 2)]
-FAMILY = {"acdc": "ACDC", "mnms": "M&Ms", "mnms2": "M&Ms-2"}
-STRUCT = ((LV, "lv_cavity"), (MYO, "lv_myocardium"), (RV, "rv_cavity"))
 PILOT_SRC = ROOT / "data/processed/acdc_pilot/source"
 LOCKED_ZIPS = ROOT / "data/raw/acdc/testing_remaining"
 LOCKED_SRC = ROOT / "data/processed/acdc_locked/source"
 REFINED = ROOT / "data/processed/acdc_refined_rv/labelsTs"
 PROTOCOL = ROOT / "docs/protocol_public_benchmark.md"
 LOCK = ROOT / "configs/public_benchmark_lock.json"
+REFINED_SOURCE = "Zhao 2024 refined RV labels, gitlab.tudelft.nl/yidongzhao/rvot_seg @24ab91d5"
 log = logging.getLogger("bench")
 
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
-
-
-def read_xyz(p: Path) -> np.ndarray:
-    return np.transpose(sitk.GetArrayFromImage(sitk.ReadImage(str(p))))
 
 
 def case_list(which: str) -> tuple[list[str], Path]:
@@ -70,9 +65,14 @@ def case_list(which: str) -> tuple[list[str], Path]:
     if not LOCK.exists():
         raise SystemExit("locked set refused: no configs/public_benchmark_lock.json (protocol not yet approved and locked)")
     lock = json.loads(LOCK.read_text())
-    if lock.get("protocol_sha256") != sha(PROTOCOL):
-        raise SystemExit("locked set refused: protocol changed since it was locked")
     pids = [f"patient{i}" for i in range(101, 151) if f"patient{i}" not in sel]
+    missing = [p for p in pids if not (LOCKED_ZIPS / f"{p}.zip").exists()]
+    if missing:
+        raise SystemExit(f"locked set refused: {len(missing)} of {len(pids)} cohort source files not downloaded")
+    current = current_record(ROOT, pids, sel, LOCKED_ZIPS, MODELS, REFINED, REFINED_SOURCE)
+    problems = verify_lock(lock, current)
+    if problems:
+        raise SystemExit("locked set refused (lock drift):\n  " + "\n  ".join(problems))
     for pid in pids:  # unpack images + masks only, from the unchanged zips
         d = LOCKED_SRC / pid
         if not d.exists():
@@ -82,28 +82,6 @@ def case_list(which: str) -> tuple[list[str], Path]:
                         d.mkdir(parents=True, exist_ok=True)
                         (d / Path(n).name).write_bytes(z.read(n))
     return pids, LOCKED_SRC
-
-
-def load_case(pid: str, src: Path) -> dict:
-    d = src / pid
-    info = dict(line.split(": ", 1) for line in (d / "Info.cfg").read_text().strip().splitlines())
-    img = sitk.ReadImage(str(d / f"{pid}_4d.nii.gz"))
-    arr = np.transpose(sitk.GetArrayFromImage(img)).astype(np.float32)
-    sp = img.GetSpacing()
-    native = Grid((0.0, 0.0, 0.0), (float(sp[0]), float(sp[1]), float(sp[2])), (1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0), tuple(int(v) for v in arr.shape[:3]))
-    c = {"pid": pid, "info": info, "arr": arr, "native": native, "ref": {}}
-    for tag in ("ED", "ES"):
-        fr = int(info[tag])
-        orig = read_xyz(d / f"{pid}_frame{fr:02d}_gt.nii.gz").astype(np.uint8)
-        refd = read_xyz(REFINED / f"{pid}_frame{fr:02d}.nii.gz").astype(np.uint8)
-        frame = read_xyz(d / f"{pid}_frame{fr:02d}.nii.gz")
-        if orig.shape != arr.shape[:3] or refd.shape != orig.shape or not np.array_equal(frame, arr[..., fr - 1]):
-            raise SystemExit(f"{pid} {tag}: reference/frame geometry mismatch")
-        if not (np.array_equal(orig == LV, refd == LV) and np.array_equal(orig == MYO, refd == MYO)):
-            raise SystemExit(f"{pid} {tag}: refined labels change LV or MYO (expected RV only)")
-        c["ref"][tag] = {"original": orig, "refined_rv": refd, "t": fr - 1}
-    c["base_low"] = base_is_low_index(c["ref"]["ED"]["original"] == LV)
-    return c
 
 
 def infer(model, cfg, c, device) -> tuple[np.ndarray, np.ndarray, Grid]:
@@ -121,65 +99,6 @@ def infer(model, cfg, c, device) -> tuple[np.ndarray, np.ndarray, Grid]:
     g2 = model_grid(native, centre, spacing=spacing, size_xy=patch[:2], z_mode="resample")
     lab_m, _ = segment_cine(model, native_to_model(arr, native, g2, False), cfg["view"], patch, device, amp)
     return lab_m, labels_model_to_native(lab_m, native, g2, False), g2
-
-
-def score(name: str, c: dict, lab_m, lab_n, g2: Grid) -> tuple[list, list, list]:
-    seg_rows, fn_rows, rv_rows = [], [], []
-    native, pid = c["native"], c["pid"]
-    fam, seed = FAMILY[name.rsplit("_sax_", 1)[0]], int(name[-1])
-    base = {"model": name, "family": fam, "seed": seed, "case": pid, "group": c["info"]["Group"], "slice_spacing_mm": native.spacing[2]}
-    vols = {}
-    for tag in ("ED", "ES"):
-        t = c["ref"][tag]["t"]
-        pn, pm = lab_n[..., t], lab_m[..., t]
-        for refset in ("original", "refined_rv"):
-            ref = c["ref"][tag][refset]
-            for v, nm in STRUCT:
-                a, b = pn == v, ref == v
-                assd, hd = surface_errors_mm(a, b, native.spacing)
-                seg_rows.append({**base, "phase": tag, "reference": refset, "structure": nm, "dice": dice(a, b),
-                                 "assd_mm": assd, "hd95_mm": hd, "vol_pred_model_grid_ml": volume_ml(pm == v, g2.spacing),
-                                 "vol_pred_native_ml": volume_ml(a, native.spacing), "vol_ref_ml": volume_ml(b, native.spacing),
-                                 "empty_prediction": not a.any()})
-                vols[(tag, refset, nm)] = (volume_ml(pm == v, g2.spacing), volume_ml(a, native.spacing), volume_ml(b, native.spacing))
-            # Phase H: slice-level cancellation, LV and RV cavity
-            for v, nm in ((LV, "lv_cavity"), (RV, "rv_cavity")):
-                a, b = pn == v, ref == v
-                sb = basal_slab([b], a, c["base_low"], native.spacing[2])
-                sa = apical_slab([b], a, c["base_low"], native.spacing[2])
-                cz = cancellation(per_slice_volumes_ml(a, native.spacing), per_slice_volumes_ml(b, native.spacing), sb, sa)
-                seg_rows[-3 + [LV, MYO, RV].index(v)].update({f"cancel_{k}": x for k, x in cz.items()})
-        # Phase F: RV basal analysis against both references on the same slices
-        pr = pn == RV
-        ro, rr = c["ref"][tag]["original"] == RV, c["ref"][tag]["refined_rv"] == RV
-        slab = basal_slab([ro, rr], pr, c["base_low"], native.spacing[2])
-        nz, dz = native.size[2], native.spacing[2]
-        def bd(m):  # noqa: E306
-            z = most_basal_slice(m, c["base_low"])
-            return None if z is None else float(basal_distance_mm(z, c["base_low"], nz, dz))
-        ps_p, ps_o, ps_r = (per_slice_volumes_ml(m, native.spacing) for m in (pr, ro, rr))
-        rv_rows.append({**base, "phase": tag, "basal_slab_slices": " ".join(map(str, np.flatnonzero(slab))),
-                        "basal_rv_dice_original": slab_dice(pr, ro, slab), "basal_rv_dice_refined": slab_dice(pr, rr, slab),
-                        "basal_rv_vol_pred_ml": float(ps_p[slab].sum()), "basal_rv_vol_original_ml": float(ps_o[slab].sum()),
-                        "basal_rv_vol_refined_ml": float(ps_r[slab].sum()),
-                        "most_basal_rv_mm_from_stack_base_pred": bd(pr), "most_basal_rv_mm_from_stack_base_original": bd(ro),
-                        "most_basal_rv_mm_from_stack_base_refined": bd(rr),
-                        "per_slice_rv_ml_pred": " ".join(f"{x:.2f}" for x in ps_p),
-                        "per_slice_rv_ml_original": " ".join(f"{x:.2f}" for x in ps_o),
-                        "per_slice_rv_ml_refined": " ".join(f"{x:.2f}" for x in ps_r), "base_is_low_index": c["base_low"]})
-    for refset in ("original", "refined_rv"):
-        row = {**base, "reference": refset}
-        for nm, short in (("lv_cavity", "lv"), ("rv_cavity", "rv")):
-            for gi, grid in ((0, "model_grid"), (1, "native")):
-                edv, esv = vols[("ED", refset, nm)][gi], vols[("ES", refset, nm)][gi]
-                row[f"{short}_edv_{grid}_ml"], row[f"{short}_esv_{grid}_ml"], row[f"{short}_ef_{grid}"] = edv, esv, ef(edv, esv)
-            redv, resv = vols[("ED", refset, nm)][2], vols[("ES", refset, nm)][2]
-            row[f"{short}_edv_ref_ml"], row[f"{short}_esv_ref_ml"], row[f"{short}_ef_ref"] = redv, resv, ef(redv, resv)
-        m_mg, m_n, m_r = vols[("ED", refset, "lv_myocardium")]
-        row.update({"myo_vol_ed_model_grid_ml": m_mg, "myo_vol_ed_ref_ml": m_r,
-                    "lv_mass_model_grid_g": m_mg * MYO_DENSITY_G_PER_ML, "lv_mass_ref_g": m_r * MYO_DENSITY_G_PER_ML})
-        fn_rows.append(row)
-    return seg_rows, fn_rows, rv_rows
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -204,7 +123,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     log.info(DISCLAIMER)
     log.info("set=%s cases=%s models=%s", args.set, pids, args.models)
-    cases = {p: load_case(p, src) for p in pids}
+    cases = {p: _load_case(p, src, REFINED) for p in pids}
     device = torch.device("cuda")
     seg, fn, rvb, fails, repro, ckpts, timing = [], [], [], [], [], {}, {}
     for name in args.models:

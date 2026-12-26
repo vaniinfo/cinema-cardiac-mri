@@ -8,7 +8,7 @@ Novelty confidence = how confident we are that the specific contribution is not 
 | Topic | Closest competitors | Novelty confidence | Feasibility now | Importance | Reviewer risk | Recommendation |
 |---|---|---|---|---|---|---|
 | T1 / RQ1 cross-checkpoint clinical agreement (LV, RV, mass vs reports) | A1, B6, B4, A6 | Moderate (narrow claim only) | High (data exist) | Moderate | High: small pilot, report reference, mappings to confirm | **Retain, revise** (pilot framing; M&Ms-2 hypothesis for new cases) |
-| T2 / RQ2 anatomical sources, incl. convention inheritance | B2, C4, C1, B4, B1 | Moderate for LV+RV+mass attribution and dataset-SOP inheritance | Partial (needs reader + public experiment) | High | Moderate | **Retain, revise; make it the explanatory core** |
+| T2 / RQ2 anatomical sources, incl. RV reference sensitivity | B2, C4, C1, B4, B1 | Moderate for LV+RV+mass attribution and RV reference sensitivity | Partial (needs reader + public experiment) | High | Moderate | **Retain, revise; make it the explanatory core** |
 | T3 / RQ3 disagreement as failure detector | B2, D1-D5, B6, D8 | Low (concept pre-empted); only "dataset-variant disagreement" is new | Low (n too small) | Moderate | High | **Defer** as a study; keep descriptive per-case flags only |
 | T4 / RQ4 geometry / reconstruction | C7, C8 (non-AI); none for AI 8 -> 10 mm | Moderate-high | Medium (public data; needs approval) | Moderate | Low-moderate | **Retain, revise** as a controlled public-data experiment |
 | T9 / RQ5 accurate EF despite wrong contours | B11, B2, C5, D2 | Low as a stand-alone; moderate for slice-level decomposition | Low (needs contour reference) | High (message) | Moderate | **Merge into T2** (secondary analysis) |
@@ -16,7 +16,7 @@ Novelty confidence = how confident we are that the specific contribution is not 
 | T6 reports as reference | B4, B6, C6 | Low | High | Supporting | Low | **Merge** into limitations / methods |
 | T7 regional motion | - | n/a | Low | Later | - | **Defer** (unchanged) |
 | T8 scar (EMIDEC) | - | n/a | On hold | Later | - | **Defer** (unchanged) |
-| New T10: convention-inheritance experiment on public data (original vs refined ACDC RV labels; SOP differences) | B2, B9, C4 | Moderate (B2 did it for retrained models, not for released CineMA variants) | Medium (public data + released labels; approval) | High | Low-moderate | **Add, as part of T2** |
+| New T10: RV reference-sensitivity experiment on public data (original vs refined ACDC RV labels; shared SOP, reframed 2026-12-26) | B2, B9, C4 | Moderate (B2 did it for retrained models, not for released CineMA variants) | Medium (public data + released labels; approval) | High | Low-moderate | **Add, as part of T2** |
 
 ## Detailed entries
 
@@ -37,15 +37,16 @@ Novelty confidence = how confident we are that the specific contribution is not 
 - Feasibility high; importance moderate; novelty moderate if stated narrowly; reviewer risk high.
 - Recommendation: retain, revise (pilot; never "first").
 
-### T2 / RQ2. Anatomical sources of disagreement (+ convention inheritance, + RQ5 merged)
+### T2 / RQ2. Anatomical sources of disagreement (+ RV reference sensitivity, + RQ5 merged)
 - Question: which anatomical errors (basal over/under-inclusion, apical, right-atrial inclusion, RVOT, myocardial boundary,
   missing/disconnected contours, ED/ES choice, annotation convention) explain model-report differences, per variant?
 - Closest: B2 (RV basal convention changes RVEF; high Dice, wrong EF), C4 (ACDC excludes RV infundibulum; SOPs differ from SCMR),
   C1 (basal error dominates), B4 (qualitative error list), B1 (public label base/RVOT problems).
 - Established: base and RV are the main error sources; conventions change EF; Dice hides EF error.
 - Unanswered: slice-level attribution of LV, RV and mass differences for released CineMA variants on clinical data; whether each
-  variant's error pattern follows its training dataset's SOP (e.g. ACDC checkpoint missing the RVOT).
-- Our contribution: case-level attribution with blinded reader review + a public-data convention test (T10).
+  variant's RV error depends on the reference convention (shared SOP vs RVOT-inclusive). The three training datasets state the same
+  written SOP, so error differences between variants are not attributed to learned conventions (reframed 2026-12-26, T05).
+- Our contribution: case-level attribution with blinded reader review + a public-data reference-sensitivity test (T10).
 - Supporting evidence: ACDC pilot per-slice data; published base/RV error literature.
 - Missing: blinded reader review; the convention experiment.
 - Physician involvement: high (blinded slice review; confirm lab conventions).
@@ -74,9 +75,10 @@ Novelty confidence = how confident we are that the specific contribution is not 
 - Established mechanism; unanswered: slice-level decomposition for released CineMA variants on clinical data.
 - Recommendation: merge into T2 as a secondary analysis; not a separate paper.
 
-### T10 (new). Convention inheritance, public data
-- Run the three released checkpoints on ACDC test patients scored against both original and refined RV-base labels (B9), and
-  tabulate per-variant RV basal/RVOT behaviour against each dataset's SOP (C4).
+### T10 (new). RV reference sensitivity, public data (reframed 2026-12-26, T05)
+- Run the released checkpoints on ACDC test patients scored against both original and refined RV-base labels (B9); measure how
+  each family's RV errors and the family ranking change with the reference. The three training datasets share one written SOP
+  (C4 and the 2026-12-25 additions in the evidence inventory), so this is not a test of learned convention differences.
 - Closest: B2 (retrained models; not released CineMA variants).
 - Needs: download of refined labels and remaining ACDC test cases (approval); inference only.
 - Recommendation: add as part of T2.
@@ -91,14 +93,14 @@ Novelty confidence = how confident we are that the specific contribution is not 
 | D. Other | A short clinical communication first is possible if the team wants speed, but it would pre-empt the stronger paper |
 
 - Strongest primary question: **Do the three released CineMA SAX variants, applied unchanged, agree with clinical measurements on
-  independent routine clinical exams, and are their disagreements explained by training-label conventions and basal-slice
-  handling?** (T1 + T2)
-- Secondary questions (up to three): (1) convention inheritance on public data with original vs refined labels (T10);
+  independent routine clinical exams, and are their disagreements explained by basal-slice handling and the reference convention
+  (shared SOP vs RVOT-inclusive)?** (T1 + T2)
+- Secondary questions (up to three): (1) RV reference sensitivity on public data with original vs refined labels (T10);
   (2) geometry/reconstruction effects on expert-masked public data (T4); (3) accurate EF despite contour errors, as a slice-level
   secondary analysis (T9, within T2).
 - What would make it substantially stronger than "external evaluation of an existing model": an expert-referenced mechanism
-  (convention + geometry) tested on public data and then seen in clinical data; a blinded reader; patient-level reporting of every
+  (reference convention + geometry) tested on public data and then seen in clinical data; a blinded reader; patient-level reporting of every
   case including failures; a pre-written plan for any new cases.
 - Strongest defensible novelty claim: "To our knowledge (non-systematic search, December 2026), no study has compared the three
   released CineMA short-axis variants, applied without retraining, on the same independent routine clinical cohort for LV and RV
-  volumes, EF and LV mass, nor related their disagreements to their training datasets' annotation conventions."
+  volumes, EF and LV mass, nor measured how much their RV error estimates depend on the reference convention."

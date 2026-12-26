@@ -12,6 +12,24 @@ from scipy import ndimage
 RV, MYO, LV = 1, 2, 3
 MYO_DENSITY_G_PER_ML = 1.05
 
+# Analysis definitions fixed by the protocol (v0.2 draft, section 5). Part of the benchmark lock (cinepipe.benchmark_lock).
+ANALYSIS_DEFINITIONS = {
+    "basal_apical_region_depth_mm": 20.0,
+    "overlap_rule": "slices in both 20 mm slabs belong to the basal region",
+    "accurate_ef_abs_pp": 5.0,
+    "large_volume_error_fraction": 0.10,
+    "poor_local_min_basal_slice_dice": 0.70,
+    "poor_local_sensitivity_thresholds": [0.60, 0.80],
+    "slice_dice_empty_rule": "both empty: undefined, not scored; one empty: 0",
+    "high_dice_whole_volume": 0.90,
+    "family_agreement_ef_range_pp": 3.0,
+    "high_reference_error_pp": 5.0,
+    "patient_flag_rule": "positive with >= 2 observed positive seed votes of 3; negative with >= 2 observed negative; else indeterminate",
+    "family_abs_error_per_patient": "mean over seeds of |error|",
+    "bootstrap": {"resamples": 10000, "seed": 0, "interval": "percentile 95%"},
+    "myocardial_density_g_per_ml": MYO_DENSITY_G_PER_ML,
+}
+
 
 def dice(a: np.ndarray, b: np.ndarray) -> float | None:
     s = int(a.sum()) + int(b.sum())
@@ -97,15 +115,59 @@ def per_slice_volumes_ml(mask: np.ndarray, spacing) -> np.ndarray:
     return mask.sum(axis=(0, 1)) * float(np.prod(spacing)) / 1000.0
 
 
-def cancellation(per_slice_pred: np.ndarray, per_slice_ref: np.ndarray, sel_basal: np.ndarray, sel_apical: np.ndarray) -> dict:
-    """Signed volume error split into basal, apical and remaining (mid) slices, plus the sum of absolute slice errors.
+def exclusive_regions(sel_basal: np.ndarray, sel_apical: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Make basal, apical and mid slice sets mutually exclusive (protocol v0.2, section 5).
 
-    total = basal + mid + apical; abs_slice_sum >= |total|; their gap measures how much slice errors cancel.
+    On short stacks the 20 mm basal and apical regions can share slices. Rule: the basal region keeps its slices (it is the
+    pre-specified primary region); the apical region is the apical slab minus any basal slice; mid is every remaining slice.
+    Returns (basal, apical, mid, number of slices that were in both slabs). The three sets partition the stack.
     """
-    e = per_slice_pred - per_slice_ref
-    mid = ~(sel_basal | sel_apical)
-    return {"total_ml": float(e.sum()), "basal_ml": float(e[sel_basal].sum()), "apical_ml": float(e[sel_apical].sum()),
-            "mid_ml": float(e[mid].sum()), "abs_slice_sum_ml": float(np.abs(e).sum())}
+    b = np.asarray(sel_basal, bool)
+    a_raw = np.asarray(sel_apical, bool)
+    if b.shape != a_raw.shape:
+        raise ValueError("basal and apical selections differ in length")
+    a = a_raw & ~b
+    return b, a, ~(b | a), int((b & a_raw).sum())
+
+
+def cancellation(per_slice_pred: np.ndarray, per_slice_ref: np.ndarray, sel_basal: np.ndarray, sel_apical: np.ndarray) -> dict:
+    """Signed volume error split into mutually exclusive basal, apical and mid slices, plus the sum of absolute slice errors.
+
+    total = basal + mid + apical exactly (regions from `exclusive_regions`); abs_slice_sum >= |total|; their gap measures how
+    much slice errors cancel. `overlap_slices` counts slices that both slabs claimed (assigned to basal).
+    """
+    e = np.asarray(per_slice_pred, float) - np.asarray(per_slice_ref, float)
+    b, a, mid, overlap = exclusive_regions(sel_basal, sel_apical)
+    return {"total_ml": float(e.sum()), "basal_ml": float(e[b].sum()), "apical_ml": float(e[a].sum()),
+            "mid_ml": float(e[mid].sum()), "abs_slice_sum_ml": float(np.abs(e).sum()),
+            "n_basal_slices": int(b.sum()), "n_apical_slices": int(a.sum()), "n_mid_slices": int(mid.sum()),
+            "overlap_slices": overlap}
+
+
+def slice_dice_profile(a: np.ndarray, b: np.ndarray, sel_z: np.ndarray) -> list[float | None]:
+    """Per-slice Dice on the selected slices (protocol v0.2 empty-mask rules).
+
+    Both empty on a slice -> None (undefined; the slice is not scored). Exactly one empty -> 0.0 (a missed or extra slice is
+    the worst local error). Otherwise the usual Dice.
+    """
+    out = []
+    for z in np.flatnonzero(np.asarray(sel_z, bool)):
+        out.append(dice(a[:, :, z], b[:, :, z]))
+    return out
+
+
+def min_slice_dice(a: np.ndarray, b: np.ndarray, sel_z: np.ndarray) -> dict:
+    """Minimum per-slice Dice within a slice region, with counts so undefined results are explicit.
+
+    `min` is None (undefined outcome) when the region is empty or every slice in it is empty in both masks.
+    """
+    sel = np.asarray(sel_z, bool)
+    zs = np.flatnonzero(sel)
+    pa, pb = a[:, :, zs].any(axis=(0, 1)), b[:, :, zs].any(axis=(0, 1))
+    vals = slice_dice_profile(a, b, sel)
+    defined = [v for v in vals if v is not None]
+    return {"min": min(defined) if defined else None, "n_slices": len(zs), "n_defined": len(defined),
+            "n_both_empty": int((~pa & ~pb).sum()), "n_pred_only": int((pa & ~pb).sum()), "n_ref_only": int((~pa & pb).sum())}
 
 
 def apical_slab(refs: list[np.ndarray], pred: np.ndarray, base_low: bool, dz: float, depth_mm: float = 20.0) -> np.ndarray:
