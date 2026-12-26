@@ -40,6 +40,9 @@ research findings (e.g. results derived from data whose publication permission i
 private correspondence. Record them in the private companion documents instead, and keep the
 public documents accurate by stating that such work exists or is withheld, without its content.
 
+To pull and carry out the Approved tasks in one step, use the project skill `/next-steps`
+(`.claude/skills/next-steps/SKILL.md`); it follows this workflow and adds no permissions.
+
 Preserve existing research checkpoints and restrictions. Documentation updates do not start
 experiments.
 
