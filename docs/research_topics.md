@@ -1,12 +1,13 @@
 # Research topics (cardiac cine MRI, CineMA)
 
 Public version. Internal working notes are kept outside this repository. Research prototype; nothing here is clinically
-validated. Last revised 2026-12-26 (T30: topics 4, 9 and 11 updated after T21-T27).
+validated. Last revised 2026-12-27 (T35-T37: topics 3 and 11 updated; earlier: T30 after T21-T27).
 
 ## Where the topics come from
 
-- **Public-data evidence:** a 10-case technical pilot on the ACDC test split (held out for the three CineMA short-axis checkpoint
-  families), with expert masks; a label-only geometry round trip; a nine-checkpoint pilot benchmark against the original labels
+- **Public-data evidence:** a 10-case technical pilot on the ACDC test split (held out from training for the three CineMA
+  short-axis checkpoint families, but used by us to develop every analysis since, so not an independent evaluation; the other
+  40 test patients are the untouched locked set), with expert masks; a label-only geometry round trip; a nine-checkpoint pilot benchmark against the original labels
   (refined-RV-label results withheld pending permissions). See `STATUS.md` and `docs/public_reference_validation.md`.
 - **Independent clinical evaluation (research objective):** routine clinical examinations analysed locally with the released
   checkpoints and compared with clinical report values and blinded expert review. No clinical data or results are published here.
@@ -78,6 +79,10 @@ validated. Last revised 2026-12-26 (T30: topics 4, 9 and 11 updated after T21-T2
 - **Known:** automatic QC exists (Robinson 2019, Ruijsink 2020). Using checkpoint disagreement of a foundation model as a QC signal on
   independent clinical data: not found.
 - **Needs:** many more cases than a pilot; thresholds written down before new data are seen. Until then, describe flags only.
+- **Candidate signal (2026-12-27, T36-T37):** instability under a 1 cm crop shift, measured without expert contours. Positive
+  but imprecise association with EF error on the ten development patients; seed and family spread (S4, S5) are partly tied to
+  error by arithmetic and are not evidence. Test on the 40 locked patients only with the T36 specification frozen and a lead
+  decision (D-instability-locked).
 
 ## Topic 4. Effect of the 10 mm model grid
 
@@ -104,7 +109,12 @@ validated. Last revised 2026-12-26 (T30: topics 4, 9 and 11 updated after T21-T2
   - patients whose basal contour already disagrees with the expert tend to be less stable under the crop shift (T25,
     descriptive);
   - LV mass moves by at most about 10 g (T26);
-  - run-to-run repeatability: T27.
+  - run-to-run repeatability: T27 (9 pairs identical) and T34 (10 of 13 previously varying pairs vary within one session,
+    even with deterministic settings; at most 0.27 EF points / 0.44 ml).
+- **Update 2026-12-27 (T35-T37):** shift sensitivity of CNNs and test-time augmentation as uncertainty are published (T35,
+  abstract-level). A specification of reference-independent instability measures was fixed before evaluation (T36). On the
+  ten development patients, crop instability correlated positively with expert-reference error in 6 of 6 family-ventricle
+  groups (T37; rho 0.22-0.90, very wide intervals). Hypothesis-generating only.
 - **Why it matters:** a measurement that changes by 10 EF points when the crop moves by 1 cm cannot be relied on for that
   patient, whatever its average accuracy.
 - **Possible extension (proposal only):** use instability under small perturbations as a candidate warning signal (links to

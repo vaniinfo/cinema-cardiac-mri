@@ -1,4 +1,4 @@
-# Handoff (public, updated 2026-12-26, after T21-T30)
+# Handoff (public, updated 2026-12-27, after T31-T40)
 
 Read `CLAUDE.md` (including its "Session workflow"), then `STATUS.md`, `NEXT_STEPS.md` (task tracker: proposed,
 approved, in progress, completed, deferred; open decisions) and `docs/research_topics.md`. If `private/HANDOFF_PRIVATE.md` exists on your machine, read it too: it holds the
@@ -27,12 +27,23 @@ project team's local handoff (not in this repository).
   - protocol v0.4 draft and revised topics, novelty and checklist (T30).
 
   Results: `docs/followup_results_T21_T27.md`.
-- `docs/protocol_public_benchmark.md` is **v0.4, draft for review**. Not approved, not locked. Readiness:
+- T31-T40 (2026-12-27, lead-approved):
+  - lock schema 3 with the analysis-code import closure and environment pins; composite flag in the standard summaries (T31);
+  - full-plane end-slice tracing on synthetic stacks (T32);
+  - voting explanation corrected, pilot named a development set, protocol v0.4 archived (T33);
+  - targeted repeatability of the 13 varying pairs (T34; prespec 7b29089 pushed first): within-session variation persists
+    under deterministic settings, at most 0.27 EF points / 0.44 ml;
+  - literature note, abstracts only (T35); instability measures specified before evaluation (T36, spec dbc342e) and
+    evaluated descriptively on the pilot (T37);
+  - manuscript outline/Methods draft (T38), design diagram and figures (T39), protocol v0.5 draft and checklist (T40).
+
+  Results: `docs/followup_results_T31_T37.md`; figures `docs/figures/T39/`.
+- `docs/protocol_public_benchmark.md` is **v0.5, draft for review** (v0.4 archived in `docs/protocol_versions/`). Not approved, not locked. Readiness:
   `docs/benchmark_readiness_checklist.md`.
 - Paused (lead decision 2026-12-26): `scripts/fetch_acdc_testing.py` (T08, 40 remaining ACDC test patients). The official server
   was unreachable on every attempt on 2026-12-25/26. Do not retry until the lead says so; no other source without approval
   (`docs/acdc_access.md`).
-- **Do not run** `scripts/public_benchmark.py --set locked` until the lead approves protocol v0.2 and creates
+- **Do not run** `scripts/public_benchmark.py --set locked` until the lead approves the current protocol draft and creates
   `configs/public_benchmark_lock.json`. The lock now has to record the protocol, cohort, code, checkpoints, references and analysis
   definitions (protocol section 0; `cinepipe.benchmark_lock.current_record` computes them). Never create the lock on the lead's
   behalf. The code refuses a v0.1-style (protocol-hash-only) lock.
@@ -43,14 +54,19 @@ project team's local handoff (not in this repository).
 ## Decisions waiting for the research lead
 (IDs as in `NEXT_STEPS.md`.)
 1. D-protocol-v0.2: review the v0.4 draft, the readiness checklist and the pilot evidence; approval, lock and T11 are separate.
-2. D-geometry-findings: tolerance, deterministic settings or a targeted repeat of the 13 varying pairs (T27 subset missed them); coverage findings (T22).
+2. D-geometry-findings: reporting tolerance for run-to-run differences (T34: deterministic settings do not remove them) or
+   first locate the source (P-nondeterminism-source); coverage findings (T22, T32).
 3. D-acdc-source: while the ACDC server stays down; the T29 drafts are NOT sent and must not be sent without approval.
-4. D-refined-labels-permission and D-license.
+4. D-instability-locked (T36 measures on the locked set or not), D-refined-labels-permission and D-license.
 
 ## Cautions
 - Pilot numbers (10 cases) are implementation checks on previously seen cases, not results. ACDC is in-domain for the ACDC family.
 - Re-running inference on the GPU is not always bit-identical (T10: at most 0.44 ml / 0.27 EF points at the reference frames);
-  do not interpret differences below that. T27 found 9 other pairs fully repeatable; that does not settle it.
+  do not interpret differences below that. T27 found 9 other pairs fully repeatable; T34 found 10 of the 13 varying pairs
+  vary within one session even with PyTorch deterministic settings (at most 0.27 EF points / 0.44 ml / 0.4 g).
+- The ten pilot patients are held out from training but NOT from us (development set); never call pilot results an
+  independent evaluation (T33).
+- The lock is schema 3: any change to a module imported by the benchmark scripts or to the version pins refuses the locked run.
 - MONAI (imported by CineMA) sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` at import in every run.
 - The coverage wording "drops one end slice" was imprecise; see T22 (both rounding directions lose the last 5 mm).
 - Public tables suppress groups with fewer than 3 patients; per-patient files are named LOCAL_* and stay in `runs/`.

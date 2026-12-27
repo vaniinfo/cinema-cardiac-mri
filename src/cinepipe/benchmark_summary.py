@@ -1,4 +1,4 @@
-"""Corrected patient-level summaries for the public benchmark (protocol v0.2 draft, section 6; tasks T01, T02).
+"""Corrected patient-level summaries for the public benchmark (protocol section 6, introduced in v0.2; tasks T01, T02).
 
 What changed from the v0.1 summariser (scripts/summarise_benchmark.py up to 2026-12-25):
 - T01. The family absolute error per patient was |mean of the seeds' signed errors|. Opposite-signed seed errors cancel in that

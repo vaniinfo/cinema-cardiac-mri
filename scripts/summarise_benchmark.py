@@ -1,4 +1,4 @@
-"""Summaries for a public_benchmark run (protocol docs/protocol_public_benchmark.md v0.2 draft, section 6). No model run.
+"""Summaries for a public_benchmark run (protocol docs/protocol_public_benchmark.md, section 6). No model run.
 
 Patient is the unit. Corrected on 2026-12-26 (T01, T02; see cinepipe.benchmark_summary): the family absolute error per patient
 is the mean over seeds of |error| (v0.1 used |mean of signed errors|, which lets seed errors cancel); signed bias, absolute
@@ -24,6 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from cinepipe.benchmark import ANALYSIS_DEFINITIONS  # noqa: E402
+from cinepipe.benchmark_relations import joint_and_separate_votes, joint_vs_separate_summary  # noqa: E402
 from cinepipe.benchmark_summary import (  # noqa: E402
     account_pairs, checkpoint_flags, error_columns, family_patient_table, family_summary, outcome_missingness,
     paired_family_differences, patient_flag_counts, reference_sensitivity,
@@ -88,6 +89,11 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     res["checkpoint_flags"] = flags
     flag_cols = [c for c in flags.columns if c.startswith(("accurate_ef", "large_volume", "poor_local", "high_dice"))]
     res["patient_flag_counts"] = patient_flag_counts(flags, flag_cols, pids, FAMS, pair_status=res["pair_accounting"])  # T12: full grid
+    # T31: composite "EF within 5 points AND poor basal contour": joint same-checkpoint vote is primary (protocol v0.4, sec. 5);
+    # the separate-majority rule is kept beside it as a sensitivity analysis. Full expected grid; missing seeds = missing votes.
+    votes = joint_and_separate_votes(flags, pids, FAMS)
+    res["LOCAL_composite_flag_votes"] = votes
+    res["composite_flag_counts"] = joint_vs_separate_summary(votes)
 
     # family agreement on LV EF (seed-averaged signed error per family; complete patients only)
     f = fpt[(fpt.reference == "original") & (fpt.outcome == "err_lv_ef_model_grid") & fpt.complete]
@@ -140,9 +146,10 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     for k, df in res.items():
         df.round(4).to_csv(out / f"{k}.csv", index=False)
     (out / "README.txt").write_text(
-        "Corrected summaries (protocol v0.2 draft; T01/T02). Research prototype - not clinically validated.\n"
+        "Corrected summaries (protocol section 6; T01/T02; T31). Research prototype - not clinically validated.\n"
         "Primary family absolute error per patient = mean over seeds of |error|. Patient-level flags: >= 2 observed votes of 3.\n"
-        "Per-patient files (family_patient_values, checkpoint_flags, outliers) stay local; publish aggregates only.\n"
+        "Composite flag (T31): joint same-checkpoint vote = primary; separate majorities = sensitivity (composite_flag_counts).\n"
+        "Per-patient files (family_patient_values, checkpoint_flags, outliers, LOCAL_*) stay local; publish aggregates only.\n"
         f"Analysis definitions: {json.dumps(ANALYSIS_DEFINITIONS)}\n", encoding="utf-8")
     return res
 

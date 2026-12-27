@@ -121,3 +121,15 @@ feasibility or the precise claim. Novelty statements still rest on the non-syste
 What would lower these ratings: a published study of CineMA or a comparable released foundation model under crop and
 interpolation perturbation, or of slice-count rounding in 10 mm resampling pipelines. Searching for these is a recommended next step
 (proposal only).
+
+## Revision 2026-12-27 (after T31-T37)
+
+A non-systematic, abstract-level search was made (T35, `docs/literature_stability_T35.md`).
+
+| Topic | Change | Reason |
+|---|---|---|
+| T11 measurement stability | Novelty **unknown -> low for the general idea, unverified for the specifics** | CNN shift variance (Azulay & Weiss 2019; Zhang 2019) and test-time augmentation as uncertainty (Wang 2019) are published. Not found: EF instability under crop shifts of released cardiac checkpoints, and slice-count rounding at resampling boundaries (T32 adds the part-zero edge plane). Not found is not evidence of novelty. |
+| T3 / RQ3 failure detection | Still **defer**; candidate signal specified | Uncertainty-based cardiac QC is published (Ng 2023, Sander 2020, Robinson 2019, Fournel 2021). Perturbation instability against volume or EF error (not Dice) was not found for cine MRI (closest: Zhang X 2022, echocardiography). T37 is development-set evidence only. |
+| Re-run repeatability | New sub-finding, low importance on its own | T34: within-session non-repeatability survives PyTorch deterministic settings on this machine; tiny in size. Training-time non-determinism is published (Zhuang 2022); inference-time not found in this search. |
+
+Before any novelty wording: full texts of the key papers and a MICCAI / STACOM / MIDL search (proposal P-literature-fulltext).

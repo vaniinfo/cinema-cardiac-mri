@@ -12,7 +12,7 @@ from scipy import ndimage
 RV, MYO, LV = 1, 2, 3
 MYO_DENSITY_G_PER_ML = 1.05
 
-# Analysis definitions fixed by the protocol (v0.2 draft, section 5). Part of the benchmark lock (cinepipe.benchmark_lock).
+# Analysis definitions fixed by the protocol (section 5; introduced in v0.2, current draft in docs/protocol_public_benchmark.md). Part of the benchmark lock (cinepipe.benchmark_lock).
 ANALYSIS_DEFINITIONS = {
     "basal_apical_region_depth_mm": 20.0,
     "overlap_rule": "slices in both 20 mm slabs belong to the basal region",
@@ -24,6 +24,8 @@ ANALYSIS_DEFINITIONS = {
     "high_dice_whole_volume": 0.90,
     "family_agreement_ef_range_pp": 3.0,
     "high_reference_error_pp": 5.0,
+    "composite_flag_rule": ("accurate EF AND poor local contour in the SAME checkpoint (three-valued), then the patient flag "
+                            "rule (primary, T21/T31); separate majorities then AND = sensitivity"),
     "patient_flag_rule": "positive with >= 2 observed positive seed votes of 3; negative with >= 2 observed negative; else indeterminate",
     "family_abs_error_per_patient": "mean over seeds of |error|",
     "bootstrap": {"resamples": 10000, "seed": 0, "interval": "percentile 95%"},

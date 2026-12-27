@@ -182,6 +182,11 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/geometry_followup.py --run runs/<T10 run> --t21 runs/<T21 run>   # T23-T26 on saved T10 outputs; no inference
 "$PY" -I scripts/repeatability_pilot.py                                # T27 prespecified repeatability (3 cases x 3 ckpts x 5 x 2 settings)
 "$PY" -I scripts/aggregate_figures.py --t21 .. --t22 .. --t23 .. --t27 .. --publish   # T28 aggregate tables/figures
+"$PY" -I scripts/slice_trace_check.py                                  # T32 end-slice tracing, synthetic only
+"$PY" -I scripts/repeatability_targeted.py                             # T34 prespecified repeat of the 13 varying pairs
+"$PY" -I scripts/instability_measures.py --t10 runs/<T10 run>          # T36 reference-independent measures; no inference
+"$PY" -I scripts/instability_vs_error.py --t36 runs/<T36 run>          # T37 descriptive comparison with reference error
+"$PY" -I scripts/study_figures.py --t32 .. --t37 .. --publish           # T39 design diagram and aggregate figures
 ```
 
 ## Environment rules

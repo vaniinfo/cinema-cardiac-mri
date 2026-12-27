@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-26 (after tasks T21-T30). Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (after tasks T31-T40). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -147,6 +147,39 @@ Public ACDC pilot data only (the ten previously examined patients), original lab
   labels.
 - **Protocol v0.4 draft (T30):** unapproved and unlocked. Research topics, novelty matrix and readiness checklist were revised.
 
+### Follow-ups T31-T40, targeted repeatability and protocol v0.5 draft (2026-12-27; approved by the research lead)
+
+Public ACDC pilot data (the ten previously examined patients, original labels) and synthetic stacks only. New inference only in
+T34. Details: `docs/followup_results_T31_T37.md`; figures in `docs/figures/T39/`. The ten pilot patients are a development set:
+held out from the models' training, but used by us to develop every analysis, so their results are not an independent
+evaluation (T33).
+
+- **Lock and summaries (T31).** The lock now hashes every analysis module reached by import, plus the software version pins;
+  the old hand-written lists had missed some modules. The standard summaries report the "same checkpoint" counting rule and
+  reproduce T21 exactly.
+- **End slices, traced voxel by voxel (T32; synthetic).** For 15- or 19-slice stacks of 5 mm slices, the extra model slice at
+  the edge is usually part blank and part a copy of the last slice (13-14 of 21 test geometries), and the last real slice is
+  given the prediction made on it. For 8 mm stacks, 37.5% to 100% of the last slice's image reaches the model, depending on
+  the slice count.
+- **Counting-rule explanation corrected (T33).** Two "two of three" majorities always share at least one checkpoint; the rules
+  differ only when exactly one checkpoint satisfies both conditions. Counts were unaffected. Protocol v0.4 is archived verbatim.
+- **Targeted repeatability (T34; prespecified and pushed before the run; 130 inferences, 0 failures, about 17 min GPU).**
+  - 10 of the 13 pairs that had varied before also varied within one session, with PyTorch's standard AND deterministic
+    settings.
+  - The differences were small: at most 0.27 EF points, 0.44 ml and 0.4 g, never in the ED/ES frames used for measurement.
+  - Both earlier masks reappeared among the repeats, so the earlier difference was ordinary run-to-run variation.
+  - Deterministic settings are not enough to make re-runs identical on this machine. Selection bias: these pairs were chosen
+    because they had varied.
+- **Literature (T35; non-systematic, abstracts only).** Shift sensitivity of CNNs, test-time augmentation as uncertainty and
+  automated cardiac QC are published; no novelty claim is made.
+- **Instability vs error (T36-T37; specification pushed before evaluation; saved outputs only).** Without using expert
+  contours, we measured how much each patient's result moved under a 1 cm crop shift. More movement went with larger error
+  against the expert in all six family-ventricle groups (rank correlation 0.22 to 0.90), with very wide uncertainty on ten
+  patients. Hypothesis-generating only: these patients shaped the idea; testing it needs the 40 untouched patients and a
+  separate decision.
+- **Drafts (T38-T40).** Manuscript outline and Methods draft (`docs/drafts/`); study design diagram and aggregate figures;
+  protocol **v0.5 draft, unapproved and unlocked**; readiness checklist updated.
+
 ### Repository preparation for public release (2026-12-26)
 
 - Clinical details are read from a local-only configuration file, never from tracked code. Synthetic examples, data schemas and
@@ -168,22 +201,25 @@ Public ACDC pilot data only (the ten previously examined patients), original lab
 ## Decisions pending (research lead)
 
 Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
-1. D-protocol-v0.2: review protocol v0.4 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
+1. D-protocol-v0.2: review protocol v0.5 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
    locked run (T11) are separate decisions.
 2. D-geometry-findings:
-   - a tolerance for run-to-run GPU differences, deterministic settings, or first a targeted repeat of the 13 pairs that varied;
-   - whether the coverage findings (T22) need protocol or preprocessing action.
+   - a reporting tolerance for run-to-run differences (T34: deterministic settings do not remove them; proposed < 0.3 EF
+     points / 0.5 ml), or first locate their source (proposal P-nondeterminism-source);
+   - whether the coverage findings (T22, T32) need protocol or preprocessing action.
 3. D-acdc-source: what to do while the ACDC server stays down (including whether to send the T29 draft).
-4. D-refined-labels-permission and D-license.
+4. D-instability-locked: whether to apply the T36 measures unchanged to the 40 locked patients (exploratory, secondary).
+5. D-refined-labels-permission and D-license.
 
 ## Limitations
 
 - No result here is a clinical measurement. Model EF/volumes are not compared with normal ranges.
 - Agreement between CineMA checkpoints is not accuracy; they share an architecture and pre-training.
-- Public-data results come from ten ACDC patients and are exploratory.
+- Public-data results come from ten ACDC patients and are exploratory; these patients are a development set (T33).
+- Re-runs on this GPU are not always bit-identical, even with deterministic settings (T34; at most 0.27 EF points observed).
 
 ## Next step
 
-See `NEXT_STEPS.md`. Stopped for independent review after T21-T30 (2026-12-26). The locked run needs the data (T08 paused),
+See `NEXT_STEPS.md`. Stopped for independent review after T31-T40 (2026-12-27). The locked run needs the data (T08 paused),
 an approved final protocol and a lead-created lock. No training, clinical work, downloads, lock creation, external
 correspondence or access to the 40 locked cases happened in this step; T08 stays paused and T11 blocked.

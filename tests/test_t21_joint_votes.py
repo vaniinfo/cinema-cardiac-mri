@@ -60,3 +60,27 @@ def test_summary_denominators_and_discrepancies():
     assert s.joint_positive == 1 and s.separate_positive == 2 and s.discrepant_patients == 1
     assert s.joint_neg__separate_pos == 1 and s.joint_ind__separate_ind == 1
     assert s.joint_positive + s.joint_negative + s.joint_indeterminate == 3
+
+
+def test_t33_exhaustive_overlap_property():
+    """T33: two 2-of-3 majorities among three checkpoints always share at least one checkpoint; the rules differ only when
+    the checkpoints with both conditions true are fewer than two (overlap of exactly one when all three are observed).
+    Joint positive always implies separate positive. Exhaustive over True / False / missing for every seed and condition."""
+    import itertools
+    vals = (True, False, None)
+    n_split = 0
+    for combo in itertools.product(vals, repeat=6):
+        per_seed = list(zip(combo[:3], combo[3:]))
+        acc_pos = {i for i, (a, _) in enumerate(per_seed) if a is True}
+        poor_pos = {i for i, (_, p) in enumerate(per_seed) if p is True}
+        flags = pd.DataFrame([{"family": "ACDC", "seed": s, "case": "p1", "ventricle": "LV", "accurate_ef": a,
+                               "poor_local_70": p} for s, (a, p) in enumerate(per_seed)])
+        v = joint_and_separate_votes(flags, ["p1"], ["ACDC"], ventricles=("LV",), threshold_cols=["poor_local_70"]).iloc[0]
+        if v.separate == "positive":
+            assert len(acc_pos) >= 2 and len(poor_pos) >= 2 and len(acc_pos & poor_pos) >= 1
+        if v.joint == "positive":
+            assert v.separate == "positive"
+        if v.separate == "positive" and v.joint != "positive":
+            assert len(acc_pos & poor_pos) == 1
+            n_split += 1
+    assert n_split > 0

@@ -1,4 +1,4 @@
-"""Scoring of one checkpoint's predictions for one ACDC patient (protocol docs/protocol_public_benchmark.md, v0.2 draft).
+"""Scoring of one checkpoint's predictions for one ACDC patient (protocol docs/protocol_public_benchmark.md; rules introduced in v0.2).
 
 Shared by scripts/public_benchmark.py (after inference) and scripts/rescore_benchmark.py (saved predictions, no inference), so
 both use identical definitions. Moved here from scripts/public_benchmark.py on 2026-12-26 (T04/T09); the earlier columns are

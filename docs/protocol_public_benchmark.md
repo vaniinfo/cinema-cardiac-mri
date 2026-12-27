@@ -1,14 +1,16 @@
 # Protocol: nine-checkpoint public benchmark, RV reference sensitivity and geometry experiments (ACDC)
 
-Version 0.4, 2026-12-26. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.4 revises v0.3 under tasks T21-T30
-(approved by the research lead on 2026-12-26; evidence in `docs/followup_results_T21_T27.md`); v0.3 revised v0.2 under T12-T20,
+Version 0.5, 2026-12-27. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.5 revises v0.4 under tasks T31-T40
+(approved by the research lead on 2026-12-27; evidence in `docs/followup_results_T31_T37.md`; v0.4 is archived verbatim in
+`docs/protocol_versions/protocol_public_benchmark_v0.4.md`). v0.4 revised v0.3 under tasks T21-T30 (evidence in
+`docs/followup_results_T21_T27.md`); v0.3 revised v0.2 under T12-T20,
 v0.2 revised v0.1 under T01-T07; see `NEXT_STEPS.md`. Readiness checklist for the locked
 run: `docs/benchmark_readiness_checklist.md`. The locked evaluation (40 unseen cases) runs only after the
 research lead approves this document and creates the lock file (`configs/public_benchmark_lock.json`; contents in section 0).
 Any edit after locking changes a hash and the code refuses to run; amendments get a new version number and a change-log entry.
 Inference only. No training or fine-tuning. Research prototype; nothing here is clinical validation.
 
-## 0. Lock (v0.2, T07; inputs added in v0.3, T14)
+## 0. Lock (v0.2, T07; inputs added in v0.3, T14; code closure and environment added in v0.5, T31)
 The lock fixes everything that could change a result without changing this text. It records: this file's sha256; the locked
 cohort (patient list and the sha256 of each unchanged source zip); the pilot patient list (the locked cohort must not overlap
 it); the sha256 of the scoring and summary code and of the preprocessing/inference code; for each of the nine checkpoints its
@@ -17,6 +19,13 @@ refined labels by source and per-file sha256); the analysis definitions of secti
 and who approved it and when. Before the locked run every field is recomputed and compared; any drift, a missing field, an
 unapproved lock or a v0.1 (protocol-hash-only) lock refuses the run (`cinepipe.benchmark_lock`). The research lead creates the
 lock; the analysis code never does.
+- **Analysis-code closure and environment (v0.5, T31; lock schema 3):** the two hand-written file lists of v0.2 missed modules
+  that change results (e.g. `benchmark_relations.py`, which now computes the composite flags, and `series_analysis.py`). The lock
+  therefore also records the sha256 of every project file reachable by import from the benchmark entry points
+  (`public_benchmark.py`, `rescore_benchmark.py`, `summarise_benchmark.py`; static reading of imports plus scripts loaded by
+  file path) and of the environment pins (`configs/constraints.txt`, `configs/requirements-extra.txt`, `scripts/setup_env.sh`
+  with the pinned upstream CineMA commit, `pyproject.toml`). A new or changed analysis dependency, or a changed pin, refuses
+  the run; schema-2 locks are refused. Third-party packages are fixed by the pins, not hashed file by file.
 - **Input verification (v0.3, T14):** after the lock check and before any inference, every unpacked patient folder is compared
   file by file (sha256) with the kept members of its locked source zip (images, masks, Info.cfg); a missing (partial), altered or
   extra (stale) file refuses the run. A patient without a folder is unpacked afresh into a new folder and verified. An existing
@@ -25,7 +34,9 @@ lock; the analysis code never does.
 
 ## 1. Questions
 - E (benchmark): how accurately do the nine released CineMA SAX checkpoints (ACDC, M&Ms, M&Ms-2 x seeds 0, 1, 2), applied unchanged,
-  segment and measure the LV, RV and myocardium on held-out ACDC test patients; how much do seeds and training datasets differ?
+  segment and measure the LV, RV and myocardium on the 40 ACDC test patients that we have not yet examined (the locked set,
+  section 2); how much do seeds and training datasets differ? All 50 test patients are held out from training by the authors'
+  split; only the 40 are also untouched by our own method development.
 - F (RV reference sensitivity; reframed in v0.2, T05): how much do each family's RV error estimates, and the ranking of the three
   families, change when the RV reference is the original ACDC masks rather than the RVOT-inclusive refined masks (Zhao 2024)?
   All three training datasets state the same written annotation SOP (section 8), so F does **not** test whether the families
@@ -42,6 +53,10 @@ lock; the analysis code never does.
   pre-training contains no ACDC data. Subject overlap between M&Ms and M&Ms-2 is unconfirmed but irrelevant for ACDC testing.
 - Pilot set (previously examined 2026-11-29): the first two patients by ID in each of the five diagnosis groups (10 patients). Used
   only for implementation verification. **Not part of the locked evaluation**; any combined 50-patient summary is descriptive only.
+  "Held out" has two meanings here, kept apart in every document (v0.5, T33): the pilot patients are held out from *training*
+  (authors' split) but are not held out from *us*: every analysis, flag definition and threshold since 2026-11-29 was developed
+  or checked on them, so pilot results are development results, not an independent evaluation. Only the 40 locked patients
+  are held out in both senses.
 - Locked set: the other 40 test patients (eight per diagnosis group). Their images and masks have not been opened by the
   assistant or any model. Source: the official ACDC server only (`scripts/fetch_acdc_testing.py`); integrity by sha256. The
   server has been unreachable since 2026-12-25; access options, provenance requirements and open permissions are in
@@ -66,6 +81,13 @@ lock; the analysis code never does.
   official and deterministic settings both gave bit-identical masks; T10 showed 13 of 90 pairs differing between runs on other
   patients. Whether the locked run uses deterministic settings, and what tolerance applies, is a lead decision
   (D-geometry-findings (a)); the setting used is recorded in the run manifest.
+- **Targeted repeatability (v0.5, T34; prespecified, 13 selected pairs x 5 repeats x 2 settings):** the pairs that had varied
+  vary within one session too (10 of 13 not fully repeatable), and PyTorch's deterministic settings did not remove it. Size:
+  at most 0.27 EF points, 0.44 ml and 0.4 g; never in an ED/ES reference frame; partly through sub-voxel (<= 0.003 mm)
+  movement of the pass-2 window. Because deterministic settings do not give bit-identical results on this machine, the
+  locked run cannot rely on bit-identical re-runs. Proposed for the lead (not adopted): keep the official settings, run once,
+  save all predictions, and describe differences below 0.3 EF points / 0.5 ml between runs as within the observed run-to-run
+  range of this machine; never re-run to change a result.
 
 ## 4. Outcomes (per patient, per checkpoint, per reference set)
 Primary (E): LV, RV and myocardial Dice at ED and ES; RV EF error (prediction - reference, percentage points) against each reference.
@@ -103,7 +125,12 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
 - **Composite flags (v0.4, T21):** a flag that combines conditions (e.g. "accurate EF AND poor basal contour") is evaluated per
   checkpoint first (three-valued AND), and only then put to the two-of-three vote (joint rule, primary). Voting on each condition
   separately and combining the patient-level results (separate rule, used in T16) is reported as a secondary analysis with the
-  discrepancies counted; it can flag a patient in whom no single checkpoint satisfies both conditions.
+  discrepancies counted. Two majorities of two among three checkpoints always share at least one checkpoint, so every patient
+  positive by the separate rule has at least one checkpoint satisfying both conditions; the rules differ when only one
+  checkpoint does (the joint rule needs two). v0.4 stated wrongly that the separate rule could flag a patient in whom no
+  single checkpoint satisfies both (corrected in v0.5, T33).
+- The standard summaries (`scripts/summarise_benchmark.py`) report the composite flags by the joint rule (primary) and the
+  separate rule (secondary) on the full expected grid (`composite_flag_counts`; v0.5, T31).
 - Failure: no LV/myocardium found in pass 1, or an empty predicted structure at ED or ES.
 
 ## 6. Analysis
@@ -147,6 +174,10 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   worst of the four 10 mm shifts per checkpoint and seeds aggregated as the mean of |change|; recurrence = seeds above a
   threshold (two of three observed); thresholds (5 / 10 EF points; 10 / 20 / 30 ml; 10 / 20 / 30 g) are exploratory. Spread is
   reported, never only the mean. LV mass is included (ED, 1.05 g/ml, model grid).
+- **Reference-independent instability (v0.5, T36; exploratory; only if separately approved for the locked cohort):** the
+  measures, phases, seed aggregation, missingness and evaluation are fixed in `docs/instability_measures_spec_T36.md` (committed
+  before any evaluation). No expert mask or reference value enters a measure. On the pilot they are development results only
+  (T37); on the locked cohort they would be run unchanged, with that file frozen by the lock.
 - Outliers: patients beyond 1.5 IQR of the per-family seed-averaged signed error, listed by name in the local outputs only.
 - Diagnosis group shown descriptively (8 per group: too few for subgroup inference).
 - Public reporting: aggregate results only; per-patient tables stay in the local run folders.
@@ -212,7 +243,14 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   edge, so a model slice centred there is a COPY of the last native slice (8 mm stacks: 2-4 mm of copied data counted on the
   model grid); (b) returns zero at and beyond the outer slab edge. A model slice centred exactly on the slab edge (5 mm stacks
   rounded up) is zero-filled or edge-held depending on floating-point rounding (synthetic oblique grids: zero in 25-27 of 40).
-  Consequently the last 5 mm of an odd-count 5 mm stack never reaches the model in either rounding direction. Native slices
+  Consequently the last 5 mm of an odd-count 5 mm stack never reaches the model in either rounding direction.
+  **Full-plane tracing (v0.5, T32; synthetic, 21 geometries per stack):** the edge-centred model slice is not decided once per
+  plane: in 14 of 21 (15 slices) and 13 of 21 (19 slices) geometries it was part zero and part copy, voxel by voxel (zero share
+  1-99.9%); in the rest wholly zero. Nearest-neighbour restoration then gives the last native slice the prediction made on that
+  zero or partly zero plane, so it is not "empty" but carries whatever the model predicts there. For 17 or 21 slices and for 8 mm
+  stacks of 8 or 13 slices the last native slice receives no prediction; for 8 mm stacks the share of last-slice image content
+  reaching the model is 37.5% (8 or 13 slices), 62.5% (9), 87.5% (10) or 100% as a copy (11, 12). Every non-edge plane matched
+  its geometric expectation. Details: `docs/followup_results_T31_T37.md`. Native slices
   receiving no prediction after restoration, and the reference volume in them, are reported per condition. The 16-slice model input
   limit (160 mm) is checked and any truncation reported; zero-padded slices are excluded from volumes; for subsampling with an
   odd number of slices the two offsets cover different extents, reported per offset. Volumes are slice area x slice spacing on
@@ -227,7 +265,8 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
 1. ACDC NIfTI are read with identity direction and zero origin (as in the pilot); metrics are unaffected (images and masks share
    the grid) but anatomical orientation is not established, so no regional (septal/free-wall) naming.
 2. RVOT inclusion is not scored automatically; it is represented only by basal-region volume and the most basal RV slice.
-3. Limits of the pilot evidence behind v0.4 (T10, T21-T27): ten previously examined patients (ACDC in-domain for one family);
+3. Limits of the pilot evidence behind v0.4 and v0.5 (T10, T21-T37): the ten pilot patients were used to develop every
+   analysis and are not an independent evaluation (v0.5, T33); ten previously examined patients (ACDC in-domain for one family);
    one 5 mm stack and no real 8 mm stack (8 mm results are synthetic or simulated); repeatability on nine pairs that happened not
    to include any pair that varied in T10; all thresholds exploratory; about 200 descriptive correlations without correction.
 
@@ -248,3 +287,10 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
   T22, section 9); preprocessing-sensitivity reporting as patient-level spread incl. LV mass (T23-T26, section 6); repeatability
   evidence and the open settings decision (T27, section 3). Unresolved: D-geometry-findings (a) settings/tolerance, (b) coverage;
   D-acdc-source; D-refined-labels-permission. Not approved, not locked.
+- 0.5 (2026-12-27, draft for review): lock schema 3 adds the analysis-code import closure and environment pins (T31, section 0);
+  composite flags in the standard summaries (T31, section 5); voting explanation corrected and pilot vs locked cohort
+  distinguished ("held out" from training vs from us; T33, sections 1, 2, 5); full-plane end-slice tracing (part-zero edge
+  planes; last native slice restored from them; T32, section 9); targeted repeatability, deterministic settings insufficient
+  (T34, section 3); reference-independent instability measures specified for optional, separately approved use (T36, section
+  6). v0.4 archived verbatim in `docs/protocol_versions/`. Unresolved: D-geometry-findings (a) tolerance / settings, (b)
+  coverage; D-acdc-source; D-refined-labels-permission; D-instability-locked. Not approved, not locked.

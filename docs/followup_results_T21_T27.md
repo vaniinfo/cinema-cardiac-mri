@@ -45,6 +45,14 @@ each holds in most checkpoints, possibly different ones? A patient can satisfy t
 both. For example, checkpoint 1 has a good EF and a good contour, checkpoint 2 a bad EF and a bad contour, and checkpoint 3 a
 good EF and a bad contour.
 
+> **Correction (2026-12-27, T33).** The two sentences above are wrong as written; they are kept for the record. Two majorities
+> of two among three checkpoints always share at least one checkpoint (2 + 2 > 3), and that shared checkpoint satisfies both
+> conditions. So a patient positive by the separate rule always has at least one checkpoint doing both; the example shows this
+> (checkpoint 3). The rules differ because the shared part can be a single checkpoint, and the joint rule needs two. With a
+> missing or undefined vote the same holds: each majority still needs two observed positive votes. Checked exhaustively over
+> every pattern of three seeds x two conditions x (true, false, missing) in `tests/test_t21_joint_votes.py`. The counts in
+> this section are unaffected.
+
 Method:
 - **Joint rule (primary from now on).** Per checkpoint, apply (accurate EF) AND (minimum basal slice Dice < threshold) with
   three-valued logic: undefined stays undefined. Then take two of three observed votes.

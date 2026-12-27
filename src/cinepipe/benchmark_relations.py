@@ -147,8 +147,10 @@ def joint_and_separate_votes(flags: pd.DataFrame, pids: list[str], families: lis
 
     joint (T21 primary):  per checkpoint, accurate_ef AND poor_local (three-valued), then 2-of-3 observed votes; the two
                           conditions must hold IN THE SAME CHECKPOINT.
-    separate (T16 rule):  2-of-3 vote on accurate_ef, 2-of-3 vote on poor_local, then AND of the two patient-level results;
-                          the two majorities may come from different checkpoints.
+    separate (T16 rule):  2-of-3 vote on accurate_ef, 2-of-3 vote on poor_local, then AND of the two patient-level results.
+                          Two majorities of two among three checkpoints always share at least one checkpoint, but possibly
+                          only one; the joint rule needs two, so it can be negative where this rule is positive, never the
+                          reverse (T33 correction; exhaustive test in tests/test_t21_joint_votes.py).
     Missing seeds are missing votes for both rules (never positive or negative); undefined per-checkpoint values stay None.
     """
     if threshold_cols is None:

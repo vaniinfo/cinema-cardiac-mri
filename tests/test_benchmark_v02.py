@@ -10,7 +10,8 @@ from cinepipe.benchmark import (
     ANALYSIS_DEFINITIONS, apical_slab, basal_slab, cancellation, exclusive_regions, min_slice_dice, per_slice_volumes_ml,
     slice_dice_profile,
 )
-from cinepipe.benchmark_lock import LOCK_SCHEMA, PREPROCESSING_FILES, PROTOCOL_FILE, SCORING_FILES, current_record, verify_lock
+from cinepipe.benchmark_lock import (ENTRY_POINTS, LOCK_SCHEMA, PREPROCESSING_FILES, PROTOCOL_FILE, SCORING_FILES,
+                                     current_record, verify_lock)
 from cinepipe.benchmark_summary import (
     account_pairs, checkpoint_flags, family_patient_table, family_summary, majority_vote, paired_family_differences,
     patient_flag_counts, seed_aggregate,
@@ -198,10 +199,10 @@ def test_checkpoint_flags_thresholds_and_patient_counts():
 
 def _fake_root(tmp_path):
     root = tmp_path / "repo"
-    for rel in (*SCORING_FILES, *PREPROCESSING_FILES, PROTOCOL_FILE):
+    for rel in (*SCORING_FILES, *PREPROCESSING_FILES, *ENTRY_POINTS, PROTOCOL_FILE):
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(f"content of {rel}\n")
+        p.write_text(f"# content of {rel}\n")
     (root / "configs").mkdir(exist_ok=True)
     for m in ("acdc_sax_0", "mnms_sax_0"):
         (root / "configs" / f"seg_{m}.yaml").write_text(
@@ -255,7 +256,7 @@ def test_lock_rejects_pilot_overlap_unapproved_and_old_schema(tmp_path):
     old = {"protocol_sha256": cur["protocol_sha256"], "approved_by_user": "2026-12-31"}
     probs = verify_lock(old, cur)
     assert any("schema" in p for p in probs) and any("missing field: cohort" in p for p in probs)
-    assert LOCK_SCHEMA == 2
+    assert LOCK_SCHEMA == 3
 
 
 def test_lock_changed_analysis_definition(tmp_path):

@@ -1,4 +1,4 @@
-"""Lock record for the locked public benchmark (task T07; protocol v0.2 draft, section 0).
+"""Lock record for the locked public benchmark (task T07; protocol section 0, introduced in v0.2; schema 3 since T31).
 
 v0.1 locked only the protocol's sha256. The lock now also fixes everything that could change a result without changing the
 protocol text: the cohort (patient list and the sha256 of each unchanged source zip), the scoring and summary code, the
@@ -8,10 +8,18 @@ field; any drift refuses the run. The locked cohort must not overlap the pilot c
 
 This module only builds and compares records. Creating the real lock (configs/public_benchmark_lock.json) is the research
 lead's decision after approving the protocol; nothing here writes it.
+
+T31 (2026-12-27): schema 3. The two hand-written file lists missed modules that change results (for example
+benchmark_relations.py, series_analysis.py, the package __init__ and rescore_benchmark.py). The lock now also records
+`analysis_code_sha256`: the sha256 of every project file reachable by import from the benchmark entry points (computed with
+`dependency_closure`, a static reading of the import statements, plus project scripts loaded by file path), and
+`environment_sha256` (dependency pins and the pinned upstream CineMA commit). Third-party packages are fixed by those pins,
+not hashed file by file.
 """
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -20,14 +28,18 @@ import yaml
 
 from cinepipe.benchmark import ANALYSIS_DEFINITIONS
 
-LOCK_SCHEMA = 2
+LOCK_SCHEMA = 3
 SCORING_FILES = ("src/cinepipe/benchmark.py", "src/cinepipe/benchmark_scoring.py", "src/cinepipe/benchmark_summary.py",
                  "scripts/public_benchmark.py", "scripts/summarise_benchmark.py")
 PREPROCESSING_FILES = ("src/cinepipe/preprocess.py", "src/cinepipe/segment.py", "src/cinepipe/checkpoint.py",
                        "src/cinepipe/convert.py", "src/cinepipe/input_verification.py")
 PROTOCOL_FILE = "docs/protocol_public_benchmark.md"
+# every script whose output feeds a locked result; their project imports are followed recursively (T31)
+ENTRY_POINTS = ("scripts/public_benchmark.py", "scripts/rescore_benchmark.py", "scripts/summarise_benchmark.py")
+ENVIRONMENT_FILES = ("configs/constraints.txt", "configs/requirements-extra.txt", "scripts/setup_env.sh", "pyproject.toml")
 REQUIRED = ("lock_schema", "approved_by_user", "protocol_sha256", "cohort", "pilot_patients", "scoring_sha256",
-            "preprocessing_sha256", "models", "references", "analysis_definitions")
+            "preprocessing_sha256", "analysis_code_sha256", "environment_sha256", "models", "references",
+            "analysis_definitions")
 
 
 def sha_file(p: Path) -> str:
@@ -36,6 +48,55 @@ def sha_file(p: Path) -> str:
 
 def files_sha(root: Path, rels) -> dict:
     return {r: sha_file(root / r) for r in rels}
+
+
+def _imports(path: Path) -> tuple[set[str], set[str]]:
+    """Module names imported by a file, and string constants ending in .py (scripts loaded by file path)."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    mods, pyfiles = set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            mods.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            mods.add(node.module)
+            mods.update(f"{node.module}.{a.name}" for a in node.names)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py"):
+            pyfiles.add(node.value)
+    return mods, pyfiles
+
+
+def _resolve(root: Path, mod: str) -> list[str]:
+    """Project files for a module name: src/<pkg>/<mod>.py, its package __init__.py files, or scripts/<mod>.py."""
+    out = []
+    parts = mod.split(".")
+    for i in range(1, len(parts) + 1):
+        base = Path("src", *parts[:i])
+        for cand in (base.with_suffix(".py"), base / "__init__.py"):
+            if (root / cand).is_file():
+                out.append(cand.as_posix())
+    if len(parts) == 1 and (root / "scripts" / f"{mod}.py").is_file():
+        out.append(f"scripts/{mod}.py")
+    return out
+
+
+def dependency_closure(root: Path, entries=ENTRY_POINTS) -> list[str]:
+    """Every project file (src/ and scripts/) reachable by import from `entries`, the entries included. Static reading of
+    import statements; scripts loaded via importlib by file name are included when their name appears as a string."""
+    root = Path(root)
+    todo, seen = list(entries), set()
+    while todo:
+        rel = todo.pop()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        mods, pyfiles = _imports(root / rel)
+        for m in mods:
+            todo.extend(r for r in _resolve(root, m) if r not in seen)
+        for f in pyfiles:
+            name = Path(f).name
+            if (root / "scripts" / name).is_file():
+                todo.append(f"scripts/{name}")
+    return sorted(seen)
 
 
 def model_records(root: Path, models: list[str]) -> dict:
@@ -66,6 +127,8 @@ def current_record(root: Path, cohort_pids: list[str], pilot_pids: list[str], zi
     return {"lock_schema": LOCK_SCHEMA, "protocol_sha256": sha_file(root / PROTOCOL_FILE),
             "cohort": cohort_record(cohort_pids, zips_dir), "pilot_patients": sorted(pilot_pids),
             "scoring_sha256": files_sha(root, SCORING_FILES), "preprocessing_sha256": files_sha(root, PREPROCESSING_FILES),
+            "analysis_code_sha256": files_sha(root, dependency_closure(root)),
+            "environment_sha256": files_sha(root, [f for f in ENVIRONMENT_FILES if (root / f).is_file()]),
             "models": model_records(root, models), "references": reference_record(refined_dir, cohort_pids, refined_source),
             "analysis_definitions": json.loads(json.dumps(ANALYSIS_DEFINITIONS))}
 
@@ -89,7 +152,7 @@ def verify_lock(lock: dict, current: dict) -> list[str]:
     if not lock.get("approved_by_user"):
         problems.append("lock not approved by the research lead (approved_by_user empty)")
     if lock.get("lock_schema") != LOCK_SCHEMA:
-        problems.append(f"lock schema {lock.get('lock_schema')} != {LOCK_SCHEMA} (v0.1 protocol-only locks are not accepted)")
+        problems.append(f"lock schema {lock.get('lock_schema')} != {LOCK_SCHEMA} (earlier lock schemas are not accepted)")
     for k in REQUIRED:
         if k in ("lock_schema", "approved_by_user") or k not in lock or k not in current:
             continue

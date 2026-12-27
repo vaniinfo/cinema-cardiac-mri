@@ -8,10 +8,10 @@
     "upstream_model": "https://github.com/mathpluscode/CineMA",
     "clinical_validation": "none; research prototype, not for diagnostic use"
   },
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "research_phase": {
-    "id": "followups-T21-T30-review-checkpoint",
-    "description": "Lead-approved tasks T21-T30 done on the ten public ACDC pilot cases, original labels: joint flag rule (T21), coverage-rounding correction (T22, synthetic), crop/interpolation sensitivity, largest changes, relations and LV mass from saved T10 outputs (T23-T26), prespecified repeatability study (T27, only new inference), aggregate tables/figures (T28), unsent draft requests (T29), protocol v0.4 draft and revised topics/novelty/checklist (T30). Stopped for independent review."
+    "id": "followups-T31-T40-review-checkpoint",
+    "description": "Lead-approved tasks T31-T40 done on synthetic data and the ten public ACDC pilot cases (a development set), original labels: lock schema 3 with analysis-code closure and environment pins plus composite flag in standard summaries (T31); full-plane end-slice tracing (T32, synthetic); voting explanation corrected, pilot vs locked cohort distinguished (T33); prespecified targeted repeatability of the 13 varying pairs (T34, only new inference); literature note (T35); reference-independent instability measures specified before evaluation and evaluated descriptively (T36-T37); manuscript outline/Methods draft (T38); design diagram and figures (T39); protocol v0.5 draft and readiness checklist (T40). Stopped for independent review."
   },
   "completed_milestones": [
     {
@@ -32,7 +32,7 @@
     {
       "id": "M4-acdc-technical-pilot",
       "date": "2026-11-29",
-      "summary": "Ten held-out ACDC test patients, three seed-0 checkpoints, against expert masks."
+      "summary": "Ten ACDC test patients (held out from training; since used by us for method development, so not an independent evaluation), three seed-0 checkpoints, against expert masks."
     },
     {
       "id": "M5-literature-verification",
@@ -78,6 +78,11 @@
       "id": "M13-followups-T21-T30",
       "date": "2026-12-26",
       "summary": "T21-T30: joint vote rule; coverage rounding corrected (last 5 mm of odd-count 5 mm stacks lost both ways; 8 mm overhang is an edge copy); patient-level geometry sensitivity RV-dominated, basal end slice, no edge contact; LV mass <= ~10 g; repeatability 9 pairs x 5 x 2 settings bit-identical but subset missed T10-varying pairs; protocol v0.4 draft (unapproved, unlocked). docs/followup_results_T21_T27.md"
+    },
+    {
+      "id": "M14-followups-T31-T40",
+      "date": "2026-12-27",
+      "summary": "T31-T40: lock covers analysis-code import closure and pins; composite flag in summaries (reproduces T21); edge-centred model slice of 15/19 x 5 mm stacks usually part zero/part copy and restored to the last native slice; voting explanation corrected; 10 of 13 previously varying pairs vary within one session even with deterministic settings (<= 0.27 EF points / 0.44 ml, never at ED/ES frames); crop instability correlated positively with reference error in 6/6 groups on the development set (hypothesis-generating); protocol v0.5 draft (unapproved, unlocked). docs/followup_results_T31_T37.md"
     }
   ],
   "approved_tasks": [
@@ -105,11 +110,11 @@
   "pending_decisions": [
     {
       "id": "D-protocol-v0.2",
-      "question": "Review protocol v0.4 (draft), the readiness checklist and the pilot evidence (T10, T16-T18, T21-T27); approval, lock creation and T11 are separate decisions."
+      "question": "Review protocol v0.5 (draft), the readiness checklist and the pilot evidence (T10, T16-T18, T21-T37); approval, lock creation and T11 are separate decisions."
     },
     {
       "id": "D-geometry-findings",
-      "question": "(a) Tolerance for run-to-run GPU non-determinism (T10 max 0.44 ml / 0.27 pp), deterministic settings (T27: identical, ~5% slower, on 9 never-varying pairs), or a targeted repeat of the 13 varying pairs; (b) action on coverage findings (T22)."
+      "question": "(a) reporting tolerance for run-to-run differences: T34 showed within-session non-repeatability (10 of 13 selected pairs, <= 0.27 EF points / 0.44 ml) that deterministic settings do not remove; or first locate its source (P-nondeterminism-source); (b) coverage findings T22/T32: any protocol or preprocessing action?"
     },
     {
       "id": "D-acdc-source",
@@ -118,6 +123,10 @@
     {
       "id": "D-license",
       "question": "Choose a licence for this repository's own code and documentation after ownership and publication permissions are confirmed."
+    },
+    {
+      "id": "D-instability-locked",
+      "question": "Apply the T36 instability measures unchanged to the 40 locked patients (exploratory, secondary), or not at all?"
     },
     {
       "id": "D-refined-labels-permission",
@@ -196,13 +205,43 @@
       "data": "aggregate of the above",
       "script": "scripts/aggregate_figures.py",
       "status": "complete"
+    },
+    {
+      "id": "20261227_085755_slice_trace_T32",
+      "data": "synthetic",
+      "script": "scripts/slice_trace_check.py",
+      "status": "complete"
+    },
+    {
+      "id": "20261227_090414_repeatability_targeted_T34",
+      "data": "public (13 ACDC pilot checkpoint-patient pairs)",
+      "script": "scripts/repeatability_targeted.py",
+      "status": "complete (130 inferences, 0 failures)"
+    },
+    {
+      "id": "20261227_090730_instability_measures_T36",
+      "data": "public (saved T10 predictions)",
+      "script": "scripts/instability_measures.py",
+      "status": "complete; no inference"
+    },
+    {
+      "id": "20261227_090940_instability_vs_error_T37",
+      "data": "public (saved outputs, original labels)",
+      "script": "scripts/instability_vs_error.py",
+      "status": "complete; descriptive"
+    },
+    {
+      "id": "20261227_092230_study_figures_T39",
+      "data": "aggregate of T32 and T37",
+      "script": "scripts/study_figures.py",
+      "status": "complete"
     }
   ],
   "tests": {
     "command": "\"$PY\" -m pytest -q",
     "data": "synthetic only",
-    "last_result": "199 passed",
-    "last_run": "2026-12-26",
+    "last_result": "224 passed",
+    "last_run": "2026-12-27",
     "privacy_check": "passed (scripts/privacy_check.py --all)"
   },
   "git": {
@@ -220,11 +259,12 @@
     "The model's 10 mm slice grid differs from many clinical stacks; label restoration to thinner slices is approximate.",
     "No basal-slice rule is imposed; published guidance states there is no consensus.",
     "Not clinically validated; outputs are not clinical measurements.",
-    "T21-T27 evidence: ten previously examined patients; one 5 mm stack, no real 8 mm stack; repeatability subset excluded every pair that varied in T10; thresholds exploratory; many uncorrected descriptive correlations."
+    "T21-T27 evidence: ten previously examined patients; one 5 mm stack, no real 8 mm stack; repeatability subset excluded every pair that varied in T10; thresholds exploratory; many uncorrected descriptive correlations.",
+    "T31-T37 evidence: the ten pilot patients are a development set (held out from training, not from us); GPU re-runs not bit-identical even with deterministic settings (<= 0.27 EF points observed on selected pairs); instability-error correlations are 38 uncorrected, non-independent correlations on 10 patients; literature check abstract-only."
   ],
   "next_recommended_actions": [
-    "Independent review of T21-T30 (docs/followup_results_T21_T27.md, docs/figures/T28/, protocol v0.4 draft, readiness checklist, docs/drafts/).",
-    "Lead decisions D-protocol-v0.2, D-geometry-findings (incl. P-repeat-varying-pairs) and D-acdc-source.",
+    "Independent review of T31-T40 (docs/followup_results_T31_T37.md, docs/figures/T39/, protocol v0.5 draft, readiness checklist, docs/drafts/T38_manuscript_outline_methods_DRAFT.md).",
+    "Lead decisions D-protocol-v0.2, D-geometry-findings (tolerance; P-nondeterminism-source), D-instability-locked and D-acdc-source.",
     "Clarify refined-label permissions before any RV reference result is published (T29 draft available, not sent)."
   ],
   "task_tracker": "NEXT_STEPS.md",

@@ -1,6 +1,6 @@
 # Next steps (public task tracker)
 
-Last updated: 2026-12-27 (T31–T40 approved). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (after T31–T40; stopped for review). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
 
 This file tracks every public research and development task by status. It is updated at the end of every substantial task
 (see "Session workflow" in `CLAUDE.md`), together with `STATUS.md`, `HANDOFF.md` and `automation/project_status.json`.
@@ -30,16 +30,6 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
-| T31 | Integrate joint same-checkpoint voting into standard benchmark summaries. Include all result-affecting scoring and analysis dependencies in lock checks. Test synthetic end-to-end results, missing votes and rejection after analysis code drift. Use synthetic locks only. | 2026-12-27 | Pending | None |
-| T32 | Trace final-slice information with unique slice intensities and terminal markers across full planes, origins and orientations at 5, 8 and 10 mm. Quantify fill, copying, interpolation and restored masks separately from physical coverage. Preserve official preprocessing. | 2026-12-27 | Pending | None |
-| T33 | Correct the voting explanation. Two majorities of two among three share at least one checkpoint, possibly only one. Reconcile current protocol references and distinguish ten pilot from 40 held-out cases. Preserve historical versions. | 2026-12-27 | Pending | T31–T32 |
-| T34 | Targeted follow-up to T27 (P-repeat-varying-pairs). Prespecify repeat count, settings and metrics before running. Repeat only the 13 previously varying pilot checkpoint–patient pairs under official and deterministic settings. Verify inputs, record runtime and failures, compare full masks, ED/ES and measurements. Report selection bias. No expansion. | 2026-12-27 | Pending | Prespecification, verified inputs and passing relevant tests |
-| T35 | Review segmentation robustness, preprocessing perturbations, resampling boundaries, uncertainty and automated cardiac QC (P-stability-literature). Record searches, verified identifiers, publication type, full-text vs abstract access and limits on novelty claims. | 2026-12-27 | Pending | None |
-| T36 | Specify reference-independent instability measures from saved pilot predictions. Define shifts, seed aggregation, missingness and patient unit before evaluation. Keep expert labels out of score construction. | 2026-12-27 | Pending | T35 and saved predictions |
-| T37 | Evaluate candidate measures descriptively against original expert-reference errors using saved outputs only. Account for all ten patients and repeated checkpoints. No clinical thresholds or validation claims. | 2026-12-27 | Pending | T36 |
-| T38 | Draft manuscript outline and Methods with placeholders for pending work. Distinguish exploratory pilot analyses from planned frozen evaluation. | 2026-12-27 | Pending | Available methods and findings |
-| T39 | Prepare reproducible study design diagram and aggregate figures with denominators, units, uncertainty and exploratory labels. Exclude individual results and patient images. | 2026-12-27 | Pending | Available aggregate results |
-| T40 | Draft protocol v0.5 and readiness assessment. Reconcile current references, unresolved permissions, reproducibility decisions and blockers. Leave protocol unapproved and unlocked. | 2026-12-27 | Pending | T31–T39 findings and blockers |
 | T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
@@ -47,13 +37,15 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 ## In progress
 
-None. T31–T40 approved and awaiting execution.
+None. Stopped for independent review after T31–T40 (2026-12-27).
 
 ## Proposed (not approved)
 
 | ID | Proposal | Source |
 |---|---|---|
 | P-research-topics | Further research topics and their novelty assessment | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_proposal.md`. None of these run until approved. |
+| P-nondeterminism-source | Locate the source of within-session non-repeatability (T34: persists under PyTorch deterministic settings): e.g. repeat one varying pair with preprocessing held fixed (saved model input) to separate CPU preprocessing from GPU inference. Diagnostic only; no change to the pipeline | T34 (prespecification forbids extending T34) |
+| P-literature-fulltext | Full-text reading of the key QC / uncertainty papers (T35 items 7, 10, 11, 13, 21) and a MICCAI/STACOM/MIDL proceedings search before any novelty wording | T35 (abstract-only, non-systematic) |
 
 ## Completed
 
@@ -62,7 +54,7 @@ None. T31–T40 approved and awaiting execution.
 | M1 | Pinned environment; one checkpoint on CineMA's bundled public sample (probably an ACDC training case: shows the pipeline runs, not accuracy) | 2026-11-18 | `STATUS.md`, `docs/REPRODUCIBILITY.md` |
 | M2 | DICOM inventory, conversion with verified geometry, segmentation, model-grid volumes/EF, cine videos; geometry tests | 2026-11-29 | `docs/methodology.md` |
 | M3 | Guideline audit: measurement code mapped to SCMR/AHA rules | 2026-11-29 | `docs/measurement_rules.md` |
-| M4 | ACDC technical pilot: 10 held-out test patients, three seed-0 checkpoints, against expert masks | 2026-11-29 | `docs/public_reference_validation.md` |
+| M4 | ACDC technical pilot: 10 test patients (held out from training; since used by us as the development set), three seed-0 checkpoints, against expert masks | 2026-11-29 | `docs/public_reference_validation.md` |
 | M5 | Literature verification against primary sources; shared ACDC/M&Ms/M&Ms-2 annotation SOP confirmed | 2026-12-25 | `docs/literature_evidence_inventory.md` |
 | M6 | Nine-checkpoint pilot benchmark on the same 10 ACDC patients (original labels reported; refined-RV-label results withheld) | 2026-12-25 | `STATUS.md`, `docs/public_reference_validation.md` |
 | M7 | Geometry round trip, labels only (no model) | 2026-12-25 | `STATUS.md` |
@@ -98,6 +90,17 @@ None. T31–T40 approved and awaiting execution.
 | T29 | Draft requests for official ACDC access and refined RV label permission. **Not sent**; recipients' addresses not verified; sender details left as placeholders | 2026-12-26 | `docs/drafts/` |
 | T30 | Research topics (topic 11 added; 4 and 9 updated), novelty matrix revision, protocol **v0.4 draft (unapproved, unlocked)**, readiness checklist (A9, A10, E4-E6), limitations and unresolved decisions | 2026-12-26 | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_public_benchmark.md`, `docs/benchmark_readiness_checklist.md` |
 
+| T31 | Composite flag (joint primary, separate secondary) in the standard summaries; lock schema 3 adds the analysis-code import closure and environment pins (old lists missed e.g. `benchmark_relations.py`, `series_analysis.py`). Synthetic tests: indirect-module drift, new dependency, changed pin, old schema refused; end-to-end synthetic summary incl. missing seed. Real saved scores: reproduces T21 in 18/18 tables. Synthetic locks only | 2026-12-27 | `docs/followup_results_T31_T37.md`; `cinepipe.benchmark_lock`; `scripts/summarise_benchmark.py`; `tests/test_t31_lock_and_composite.py` |
+| T32 | Full-plane end-slice tracing (unique slice intensities, terminal marker, slice-numbered restoration; 12 stacks x 21 geometries, official functions unchanged). New: the edge-centred slice of 15/19 x 5 mm stacks is part zero, part copy in 13-14 of 21 geometries; the last native slice is restored from it. 8 mm: 37.5-100% of last-slice content reaches the model. 0 geometry mismatches | 2026-12-27 | same; `cinepipe.slice_trace`; `scripts/slice_trace_check.py`; `tests/test_t32_slice_trace.py` |
+| T33 | Voting explanation corrected (two 2-of-3 majorities share >= 1 checkpoint; rules differ when exactly one); exhaustive test over 729 patterns; dated correction in the T21 text; protocol v0.4 archived verbatim; "held out from training" vs "from us" made explicit for the pilot; stale "v0.2" current-state references updated | 2026-12-27 | same; `docs/protocol_versions/` |
+| T34 | Targeted repeatability (prespec 7b29089 before inference): 13 varying pairs x 5 repeats x official/deterministic = 130 inferences, 0 failures. 10 of 13 pairs vary within one session in BOTH settings; at most 0.27 EF points / 0.44 ml / 0.4 g, never at ED/ES frames; both earlier masks reappear (9 of 13 pairs, official). Deterministic settings insufficient on this machine; selection bias reported; no extension | 2026-12-27 | `docs/repeatability_prespec_T34.md`, `docs/followup_results_T31_T37.md`; `scripts/repeatability_targeted.py` |
+| T35 | Non-systematic literature search (31 logged query rows, 27 papers, abstracts only; 4 PubMed records re-checked): shift variance, TTA uncertainty and cardiac QC are published; no novelty claim | 2026-12-27 | `docs/literature_stability_T35.md` |
+| T36 | Reference-independent instability measures specified before evaluation (commit dbc342e): S1-S6 + S1r, automatic phases, allow-list of prediction columns, seed mean with >= 2 of 3, all four shifts required; built from 540 saved T10 predictions | 2026-12-27 | `docs/instability_measures_spec_T36.md`; `cinepipe.instability`; `scripts/instability_measures.py`; `tests/test_t36_instability.py` |
+| T37 | Descriptive evaluation against original-label errors (saved outputs; n = 10 per group): crop measures positive in 6 of 6 groups (S1 rho 0.22-0.90), interpolation mixed; S4/S5 partly positive by arithmetic; 38 uncorrected correlations on the development set; hypothesis-generating only | 2026-12-27 | `docs/followup_results_T31_T37.md`; `scripts/instability_vs_error.py` |
+| T38 | Manuscript outline and Methods draft with placeholders; development pilot vs frozen evaluation kept apart | 2026-12-27 | `docs/drafts/T38_manuscript_outline_methods_DRAFT.md` |
+| T39 | Study design diagram and aggregate figures (T32 end-slice counts, T37 correlations with bootstrap intervals labelled as a display, not prespecified); no individual results or images | 2026-12-27 | `docs/figures/T39/`; `scripts/study_figures.py` |
+| T40 | Protocol **v0.5 draft (unapproved, unlocked)**; readiness checklist (A8, A9, A10, B5, C1b, C2, E4, E7); limitations and decisions reconciled | 2026-12-27 | `docs/protocol_public_benchmark.md`, `docs/benchmark_readiness_checklist.md` |
+
 ## Deferred
 
 | ID | Task | Reason |
@@ -110,8 +113,9 @@ None. T31–T40 approved and awaiting execution.
 
 | ID | Question |
 |---|---|
-| D-protocol-v0.2 | Review the v0.4 draft (supersedes v0.3) (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18/T21-T27 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
-| D-geometry-findings | After T10, T22 and T27: (a) accept run-to-run GPU non-determinism with a stated tolerance (T10: at most 0.44 ml / 0.27 pp at reference frames), require deterministic settings (T27: identical results, about 5% slower, on 9 pairs that never varied), or first approve a targeted repeat of the 13 pairs that varied (P-repeat-varying-pairs); (b) coverage: the last 5 mm of an odd-count 5 mm stack never reaches the model, and 8 mm stacks gain an edge copy or lose a whole slice depending on slice count (T22). Any protocol or preprocessing action? The slice spacing of the 40 locked patients is unknown until downloaded. |
+| D-protocol-v0.2 | Review the v0.5 draft (supersedes v0.4, archived in `docs/protocol_versions/`) (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18/T21-T37 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
+| D-geometry-findings | After T10, T22, T27, T32 and T34: (a) T34 showed within-session non-repeatability (10 of 13 selected pairs; at most 0.27 EF points / 0.44 ml / 0.4 g, never at ED/ES frames) that PyTorch deterministic settings do not remove. Accept a stated reporting tolerance (proposed: < 0.3 EF points / 0.5 ml = within run-to-run range; run once; never re-run to change a result) and keep official settings? Investigate the source first (P-nondeterminism-source)? (b) coverage: the last 5 mm of an odd-count 5 mm stack never reaches the model or reaches it as a part-zero plane that is restored to the last native slice (T22, T32); 8 mm stacks gain an edge copy or lose a whole slice. Any protocol or preprocessing action? The slice spacing of the 40 locked patients is unknown until downloaded. |
 | D-acdc-source | If the ACDC server stays down: wait, approve sending the T29 draft to the data owners, or approve a named alternative source after a licence check? |
 | D-license | Which licence for this repository's own code and documentation, once ownership is confirmed? |
+| D-instability-locked | Apply the T36 instability measures unchanged to the 40 locked patients as a secondary, exploratory analysis (frozen by the lock), or not at all? Pilot (T37) results are development-only. |
 | D-refined-labels-permission | Usage and publication permission for the refined ACDC RV labels (no licence file published)? Approve sending the T29 draft request? |

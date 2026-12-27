@@ -1,0 +1,13 @@
+stack_label,interpolated,exact_native_slice,copy_of_end_slice,mixed_zero_and_end_copy,zero_filled,mixed,native_slices_receiving_no_prediction,geometries
+15 x 5 mm,0,0,0,14,7,0,0,21
+17 x 5 mm,21,0,0,0,0,0,1,21
+19 x 5 mm,0,0,0,13,8,0,0,21
+21 x 5 mm,21,0,0,0,0,0,1,21
+8 x 8 mm,21,0,0,0,0,0,1,21
+9 x 8 mm,21,0,0,0,0,0,0,21
+10 x 8 mm,21,0,0,0,0,0,0,21
+11 x 8 mm,0,0,21,0,0,0,0,21
+12 x 8 mm,0,0,21,0,0,0,0,21
+13 x 8 mm,21,0,0,0,0,0,1,21
+8 x 10 mm,0,21,0,0,0,0,0,21
+10 x 10 mm,0,21,0,0,0,0,0,21
