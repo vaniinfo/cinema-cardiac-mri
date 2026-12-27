@@ -1,6 +1,6 @@
 # Next steps (public task tracker)
 
-Last updated: 2026-12-27 (after T31–T40; stopped for review). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (T41–T50 approved). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
 
 This file tracks every public research and development task by status. It is updated at the end of every substantial task
 (see "Session workflow" in `CLAUDE.md`), together with `STATUS.md`, `HANDOFF.md` and `automation/project_status.json`.
@@ -16,7 +16,9 @@ Clinical work is tracked only in the project team's local private documents and 
 
 Approval comes only from the research lead. An external reviewer's recommendation is a proposal until the lead approves it.
 
-**Lead decision, 2026-12-27, following review of 496f5b5.** Execute T31–T40 in dependency order. Use only synthetic fixtures and the existing ten public ACDC pilot cases with original labels. Only T34 permits new inference. T08 remains paused and T11 blocked. No training, dataset downloads, remaining 40 cases, clinical work or patient-image access outside the public pilot, restricted result release, external correspondence, real protocol lock or main changes. Record missing artifacts as blockers and continue independent work. Update tracking documents, run full tests and privacy checks, verify noreply author and committer, commit and push sanitized changes on `research-initialization` only. Stop for review.
+**Lead decision, 2026-12-27, following review of 4ba4a46.** Execute T41–T50 in dependency order. Limit experiments to saved ten-patient public pilot outputs with original references and synthetic fixtures. No new inference, training, dataset downloads, access to the remaining 40 patients, clinical data or clinical work, restricted results release, external correspondence, real protocol lock or main changes. T08 stays paused, T11 blocked and P-nondeterminism-source deferred. Record missing outputs as blockers without rerunning models. Continue independent tasks. Update tracking documents, run full tests and privacy checks, verify noreply author and committer, commit and push sanitized changes only on `research-initialization`. Stop for review.
+
+**Historical decision, superseded after T40.** Execute T31–T40 in dependency order. Use only synthetic fixtures and the existing ten public ACDC pilot cases with original labels. Only T34 permits new inference. T08 remains paused and T11 blocked. No training, dataset downloads, remaining 40 cases, clinical work or patient-image access outside the public pilot, restricted result release, external correspondence, real protocol lock or main changes. Record missing artifacts as blockers and continue independent work. Update tracking documents, run full tests and privacy checks, verify noreply author and committer, commit and push sanitized changes on `research-initialization` only. Stop for review.
 
 **Historical decision, 2026-12-26, superseded after T30.** Execute T21–T30 in dependency order on the existing ten public ACDC pilot cases with original labels only. Only T27 permits new inference. If saved outputs are missing, record the blocker and continue independent tasks. Keep T08 paused and T11 blocked. No new downloads, training, clinical work, restricted results, remaining 40 cases, protocol lock or external correspondence. Update tracking documents, run the full suite and privacy checks, verify noreply author and committer, commit and push sanitized changes only on `research-initialization`. Stop for review.
 
@@ -30,6 +32,16 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
+| T41 | Correct T34 statements in reports, protocol and manuscript. Compare ED/ES masks on a common native grid across all saved repeats, stratified by unchanged vs moved grids. Report denominators, missing comparisons and observed ranges. Never treat undefined as zero or observed maxima as validated tolerances. | 2026-12-27 | Pending | Saved T34 outputs |
+| T42 | Define and test shift-only EF range, SD, mean of six absolute pairwise differences and pairwise mask disagreement on a common grid. Exclude baseline and expert inputs from score construction. Specify missingness and aggregation before comparing results. | 2026-12-27 | Pending | Saved shift outputs |
+| T43 | Separate crop effects using fixed dataset frames, fixed baseline automatic frames and independently selected automatic frames. Measure frame switch frequency and magnitude. Label reference-dependent controls clearly. | 2026-12-27 | Pending | Saved phase data |
+| T44 | Rotate each held-out seed within family. Estimate instability with the other two seeds and compare with held-out seed error. Keep patients as units, account for repeated folds and report missingness. | 2026-12-27 | Pending | T42–T43 as available |
+| T45 | Compare candidate QC scores with S1 and simple baselines on saved outputs. Document shared predictions, arithmetic coupling and phase effects. Report all exploratory results without threshold tuning or clinical claims. | 2026-12-27 | Pending | T42–T44 |
+| T46 | Extend optional lock checks to instability specification, scripts, dependencies and actual runtime vs pins. Test drift and disabled/enabled paths on synthetic fixtures only. No real lock or evaluation. | 2026-12-27 | Pending | Optional analysis definitions |
+| T47 | Complete P-literature-fulltext including priority T35 papers and proceedings. Verify robustness, cardiac QC, uncertainty and resampling evidence. Record searches, identifiers, publication status and access level. Update novelty matrix, marking unavailable full texts explicitly. | 2026-12-27 | Pending | None |
+| T48 | Draft held-out 40-patient statistical plan with estimands, primary and secondary outcomes, patient-level paired uncertainty, missingness, multiplicity and optional QC plan. Separate development and held-out analyses. No execution. | 2026-12-27 | Pending | T41–T45 findings |
+| T49 | Revise manuscript Introduction and Methods with verified citations and corrected design. Separate completed pilot work from proposed analyses. Leave pending results blank. | 2026-12-27 | Pending | T47–T48 |
+| T50 | Draft protocol v0.6 and readiness report with unresolved blockers and lead decisions. Preserve official preprocessing and inference as proposed defaults. Keep optional QC on held-out patients pending separate approval. Leave protocol unapproved and unlocked. | 2026-12-27 | Pending | T41–T49 findings and blockers |
 | T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
@@ -37,7 +49,7 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 ## In progress
 
-None. Stopped for independent review after T31–T40 (2026-12-27).
+None. T41–T50 approved and awaiting execution.
 
 ## Proposed (not approved)
 
@@ -45,7 +57,6 @@ None. Stopped for independent review after T31–T40 (2026-12-27).
 |---|---|---|
 | P-research-topics | Further research topics and their novelty assessment | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_proposal.md`. None of these run until approved. |
 | P-nondeterminism-source | Locate the source of within-session non-repeatability (T34: persists under PyTorch deterministic settings): e.g. repeat one varying pair with preprocessing held fixed (saved model input) to separate CPU preprocessing from GPU inference. Diagnostic only; no change to the pipeline | T34 (prespecification forbids extending T34) |
-| P-literature-fulltext | Full-text reading of the key QC / uncertainty papers (T35 items 7, 10, 11, 13, 21) and a MICCAI/STACOM/MIDL proceedings search before any novelty wording | T35 (abstract-only, non-systematic) |
 
 ## Completed
 
