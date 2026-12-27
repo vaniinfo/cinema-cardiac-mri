@@ -1,6 +1,6 @@
 # Next steps (public task tracker)
 
-Last updated: 2026-12-26 (after T12-T20 and T10). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (T31–T40 approved). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
 
 This file tracks every public research and development task by status. It is updated at the end of every substantial task
 (see "Session workflow" in `CLAUDE.md`), together with `STATUS.md`, `HANDOFF.md` and `automation/project_status.json`.
@@ -16,7 +16,9 @@ Clinical work is tracked only in the project team's local private documents and 
 
 Approval comes only from the research lead. An external reviewer's recommendation is a proposal until the lead approves it.
 
-**Lead decision, 2026-12-26, after review of 1043c41.** Execute T21–T30 in dependency order on the existing ten public ACDC pilot cases with original labels only. Only T27 permits new inference. If saved outputs are missing, record the blocker and continue independent tasks. Keep T08 paused and T11 blocked. No new downloads, training, clinical work, restricted results, remaining 40 cases, protocol lock or external correspondence. Update tracking documents, run the full suite and privacy checks, verify noreply author and committer, commit and push sanitized changes only on `research-initialization`. Stop for review.
+**Lead decision, 2026-12-27, following review of 496f5b5.** Execute T31–T40 in dependency order. Use only synthetic fixtures and the existing ten public ACDC pilot cases with original labels. Only T34 permits new inference. T08 remains paused and T11 blocked. No training, dataset downloads, remaining 40 cases, clinical work or patient-image access outside the public pilot, restricted result release, external correspondence, real protocol lock or main changes. Record missing artifacts as blockers and continue independent work. Update tracking documents, run full tests and privacy checks, verify noreply author and committer, commit and push sanitized changes on `research-initialization` only. Stop for review.
+
+**Historical decision, 2026-12-26, superseded after T30.** Execute T21–T30 in dependency order on the existing ten public ACDC pilot cases with original labels only. Only T27 permits new inference. If saved outputs are missing, record the blocker and continue independent tasks. Keep T08 paused and T11 blocked. No new downloads, training, clinical work, restricted results, remaining 40 cases, protocol lock or external correspondence. Update tracking documents, run the full suite and privacy checks, verify noreply author and committer, commit and push sanitized changes only on `research-initialization`. Stop for review.
 
 **Historical scope, superseded after T10.** Execute T12–T20 in dependency order, then T10 only if its conditions pass. Keep T08 paused and T11 blocked. No training, clinical work, restricted result release, real lock creation or access to the remaining 40 cases. Keep changes on `research-initialization`. Update tracker, status, handoff and automation records, run tests and privacy checks, commit and push sanitized changes to this branch only. Stop for review.
 
@@ -28,6 +30,16 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
+| T31 | Integrate joint same-checkpoint voting into standard benchmark summaries. Include all result-affecting scoring and analysis dependencies in lock checks. Test synthetic end-to-end results, missing votes and rejection after analysis code drift. Use synthetic locks only. | 2026-12-27 | Pending | None |
+| T32 | Trace final-slice information with unique slice intensities and terminal markers across full planes, origins and orientations at 5, 8 and 10 mm. Quantify fill, copying, interpolation and restored masks separately from physical coverage. Preserve official preprocessing. | 2026-12-27 | Pending | None |
+| T33 | Correct the voting explanation. Two majorities of two among three share at least one checkpoint, possibly only one. Reconcile current protocol references and distinguish ten pilot from 40 held-out cases. Preserve historical versions. | 2026-12-27 | Pending | T31–T32 |
+| T34 | Targeted follow-up to T27 (P-repeat-varying-pairs). Prespecify repeat count, settings and metrics before running. Repeat only the 13 previously varying pilot checkpoint–patient pairs under official and deterministic settings. Verify inputs, record runtime and failures, compare full masks, ED/ES and measurements. Report selection bias. No expansion. | 2026-12-27 | Pending | Prespecification, verified inputs and passing relevant tests |
+| T35 | Review segmentation robustness, preprocessing perturbations, resampling boundaries, uncertainty and automated cardiac QC (P-stability-literature). Record searches, verified identifiers, publication type, full-text vs abstract access and limits on novelty claims. | 2026-12-27 | Pending | None |
+| T36 | Specify reference-independent instability measures from saved pilot predictions. Define shifts, seed aggregation, missingness and patient unit before evaluation. Keep expert labels out of score construction. | 2026-12-27 | Pending | T35 and saved predictions |
+| T37 | Evaluate candidate measures descriptively against original expert-reference errors using saved outputs only. Account for all ten patients and repeated checkpoints. No clinical thresholds or validation claims. | 2026-12-27 | Pending | T36 |
+| T38 | Draft manuscript outline and Methods with placeholders for pending work. Distinguish exploratory pilot analyses from planned frozen evaluation. | 2026-12-27 | Pending | Available methods and findings |
+| T39 | Prepare reproducible study design diagram and aggregate figures with denominators, units, uncertainty and exploratory labels. Exclude individual results and patient images. | 2026-12-27 | Pending | Available aggregate results |
+| T40 | Draft protocol v0.5 and readiness assessment. Reconcile current references, unresolved permissions, reproducibility decisions and blockers. Leave protocol unapproved and unlocked. | 2026-12-27 | Pending | T31–T39 findings and blockers |
 | T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
@@ -35,14 +47,12 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 ## In progress
 
-None. Stopped for independent review after T21-T30 (2026-12-26).
+None. T31–T40 approved and awaiting execution.
 
 ## Proposed (not approved)
 
 | ID | Proposal | Source |
 |---|---|---|
-| P-repeat-varying-pairs | Targeted repeatability on the 13 pilot pairs that differed between the 2026-12-25 run and T10 (official vs deterministic settings), to find whether and where run-to-run differences recur | T27 (subset missed them); prespecification forbids extending T27 without a new decision |
-| P-stability-literature | Literature search on segmentation robustness to preprocessing / test-time perturbation and on slice-count rounding in resampling pipelines, before any novelty claim for topic 11 | T30 novelty revision |
 | P-research-topics | Further research topics and their novelty assessment | `docs/research_topics.md`, `docs/novelty_matrix.md`, `docs/protocol_proposal.md`. None of these run until approved. |
 
 ## Completed
