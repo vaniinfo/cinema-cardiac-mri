@@ -67,7 +67,10 @@ Author names for some of these were not confirmed.
   - Outlier-based and visual QC on 29,908 participants. The time-volume curve was the best single discriminator.
   - Base/apex "fraying" from interpolation or partial volume is noted qualitatively.
   - No augmentation-based instability.
-- **Iyer & Stough 2026 (preprint, abstract re-checked).**
+- **Iyer & Stough 2026 (preprint, abstract re-checked).** *Corrected 2026-12-27 by T55 (full text): the 0.93-0.96 range is for
+  four architectures on echo; on ACDC MRI two architectures correlate at 0.715; the TTA MAE change was measured on echo; the
+  AUROC 0.47 exists but is the direct-regression video network's TTA spread for wrong-side EF calls. See
+  `docs/literature_competing_T55.md`.*
   - Errors of five segmentation architectures are highly correlated (per-study error correlation 0.93-0.96), which limits EF
     accuracy.
   - Test-time augmentation or dropout sampling changed a segmentation network's MAE by 0.11 points or less.

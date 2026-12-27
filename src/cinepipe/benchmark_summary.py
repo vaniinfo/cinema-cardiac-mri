@@ -20,7 +20,8 @@ import math
 import numpy as np
 import pandas as pd
 
-from cinepipe.benchmark import ANALYSIS_DEFINITIONS as AD, bootstrap_ci
+from cinepipe.benchmark import ANALYSIS_DEFINITIONS as AD
+from cinepipe.paired_bootstrap import PatientBootstrap, ci_text
 
 SEEDS = (0, 1, 2)
 FAMILY_PAIRS = (("ACDC", "M&Ms-2"), ("ACDC", "M&Ms"), ("M&Ms", "M&Ms-2"))
@@ -65,17 +66,31 @@ def _desc(s: pd.Series, prefix: str) -> dict:
     return {f"{prefix}_mean": s.mean() if len(s) else np.nan, f"{prefix}_median": s.median() if len(s) else np.nan}
 
 
-def family_summary(fpt: pd.DataFrame, n_patients_expected: int, complete_only: bool = True) -> pd.DataFrame:
-    """Across-patient summary per reference x family x outcome. Primary: mean over patients of mean_abs_over_seeds."""
+def _boot(fpt: pd.DataFrame, boot: PatientBootstrap | None) -> PatientBootstrap:
+    """The shared patient-indexed bootstrap (T53). Callers should pass one built from the EXPECTED patient list so every
+    summary uses the same draws; the fallback uses every patient present in the table."""
+    return boot if boot is not None else PatientBootstrap(fpt.case.unique())
+
+
+def _boot_cols(r: dict, prefix: str) -> dict:
+    return {f"{prefix}_ci95": ci_text(r), f"{prefix}_eff_n_min": r["eff_n_min"], f"{prefix}_eff_n_median": r["eff_n_median"],
+            f"{prefix}_undefined_draws": r["undefined_draws"], f"{prefix}_interval_note": r["interval_note"]}
+
+
+def family_summary(fpt: pd.DataFrame, n_patients_expected: int, complete_only: bool = True,
+                   boot: PatientBootstrap | None = None) -> pd.DataFrame:
+    """Across-patient summary per reference x family x outcome. Primary: mean over patients of mean_abs_over_seeds.
+    Interval: shared patient-indexed bootstrap (T53); ineligible patients stay in the draws and are skipped inside each."""
+    bs = _boot(fpt, boot)
     rows = []
     for (ref, fam, out), g in fpt.groupby(["reference", "family", "outcome"]):
         used = g[g.complete] if complete_only else g[g.n_seeds_observed > 0]
-        ci = bootstrap_ci(used["mean_abs_over_seeds"])
+        r = bs.mean(used.set_index("case")["mean_abs_over_seeds"])
         rows.append({"reference": ref, "family": fam, "outcome": out, "n_patients_expected": n_patients_expected,
                      "n_patients_any_seed": int((g.n_seeds_observed > 0).sum()), "n_patients_all_seeds": int(g.complete.sum()),
                      "n_patients_used": len(used), "patients_excluded_incomplete": n_patients_expected - len(used),
                      **_desc(used["mean_abs_over_seeds"], "abs_error"),
-                     "abs_error_ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}",
+                     **_boot_cols(r, "abs_error"),
                      **_desc(used["signed_mean"], "signed_bias"),
                      **_desc(used["abs_of_mean"], "abs_error_of_mean_prediction"),
                      "seed_sd_median": used["seed_sd"].median(), "seed_sd_mean": used["seed_sd"].mean(),
@@ -83,11 +98,12 @@ def family_summary(fpt: pd.DataFrame, n_patients_expected: int, complete_only: b
     return pd.DataFrame(rows)
 
 
-def paired_family_differences(fpt: pd.DataFrame, pairs=FAMILY_PAIRS) -> pd.DataFrame:
+def paired_family_differences(fpt: pd.DataFrame, pairs=FAMILY_PAIRS, boot: PatientBootstrap | None = None) -> pd.DataFrame:
     """Per-patient differences of the primary absolute error between two families, on the same patients for both.
 
     Only patients complete in both families enter (consistent pairing); the number dropped is reported.
     """
+    bs = _boot(fpt, boot)
     rows = []
     for (ref, out), g in fpt.groupby(["reference", "outcome"]):
         val = g.pivot(index="case", columns="family", values="mean_abs_over_seeds")
@@ -97,10 +113,12 @@ def paired_family_differences(fpt: pd.DataFrame, pairs=FAMILY_PAIRS) -> pd.DataF
                 continue
             ok = comp[f1].fillna(False).astype(bool) & comp[f2].fillna(False).astype(bool)
             d = (val[f1] - val[f2])[ok]
-            ci = bootstrap_ci(d)
+            r = bs.paired_mean_difference(val[f1].where(ok), val[f2].where(ok))
             rows.append({"reference": ref, "outcome": out, "comparison": f"abs({f1}) - abs({f2})", "n_patients_paired": int(ok.sum()),
                          "patients_dropped_incomplete": int((~ok).sum()), "mean_paired_difference": d.mean(),
-                         "median_paired_difference": d.median(), "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}",
+                         "median_paired_difference": d.median(), "ci95": ci_text(r), "ci_eff_n_min": r["eff_n_min"],
+                         "ci_eff_n_median": r["eff_n_median"], "ci_undefined_draws": r["undefined_draws"],
+                         "ci_note": r["interval_note"],
                          "patients_favouring_first": int((d < 0).sum()), "patients_favouring_second": int((d > 0).sum()),
                          "patients_tied": int((d == 0).sum())})
     return pd.DataFrame(rows)
@@ -299,7 +317,8 @@ def complete_cohort(fpt: pd.DataFrame, outcome: str, families: list[str], refs: 
 
 
 def reference_sensitivity(fpt: pd.DataFrame, outcomes: list[str], a: str = "original", b: str = "refined_rv",
-                          families: list[str] | None = None, pids: list[str] | None = None) -> pd.DataFrame:
+                          families: list[str] | None = None, pids: list[str] | None = None,
+                          boot: PatientBootstrap | None = None) -> pd.DataFrame:
     """How much each family's primary absolute error, and the family ranking, change between two references (T05, T13).
 
     Primary analysis (`analysis` = complete_cohort): ONE patient set per outcome, complete in every family under both
@@ -310,6 +329,7 @@ def reference_sensitivity(fpt: pd.DataFrame, outcomes: list[str], a: str = "orig
     """
     families = sorted(fpt.family.unique()) if families is None else list(families)
     pids = sorted(fpt.case.unique()) if pids is None else list(pids)
+    bs = boot if boot is not None else PatientBootstrap(pids)
     rows = []
     for out in outcomes:
         g = _usable(fpt[(fpt.outcome == out) & fpt.reference.isin([a, b])])
@@ -329,9 +349,10 @@ def reference_sensitivity(fpt: pd.DataFrame, outcomes: list[str], a: str = "orig
             row = {"analysis": "complete_cohort", **base, "family": fam}
             if coh:
                 dd = (sub.loc[fam][b] - sub.loc[fam][a]) if fam in sub.index.get_level_values("family") else pd.Series(dtype=float)
-                ci = bootstrap_ci(dd)
+                r = bs.mean(dd)
                 row.update({f"abs_error_{a}": means.loc[fam, a], f"abs_error_{b}": means.loc[fam, b],
-                            "n_paired": len(dd), "mean_change": dd.mean(), "ci95": None if ci is None else f"{ci[0]:.2f} to {ci[1]:.2f}",
+                            "n_paired": len(dd), "mean_change": dd.mean(), "ci95": ci_text(r), "ci_eff_n_min": r["eff_n_min"],
+                            "ci_undefined_draws": r["undefined_draws"], "ci_note": r["interval_note"],
                             f"rank_{a}": ra[fam], f"rank_{b}": rb[fam], "ranking_changed": changed})
             else:
                 row.update({f"abs_error_{a}": np.nan, f"abs_error_{b}": np.nan, "n_paired": 0, "mean_change": np.nan,

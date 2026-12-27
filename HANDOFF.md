@@ -1,4 +1,4 @@
-# Handoff (public, updated 2026-12-27, after T41-T50)
+# Handoff (public, updated 2026-12-27, after T51-T56)
 
 Read `CLAUDE.md` (including its "Session workflow"), then `STATUS.md`, `NEXT_STEPS.md` (task tracker: proposed,
 approved, in progress, completed, deferred; open decisions) and `docs/research_topics.md`. If `private/HANDOFF_PRIVATE.md` exists on your machine, read it too: it holds the
@@ -48,7 +48,17 @@ project team's local handoff (not in this repository).
     report (T50).
 
   Results: `docs/followup_results_T41_T46.md`.
-- `docs/protocol_public_benchmark.md` is **v0.6, draft for review** (v0.5 and v0.4 archived in `docs/protocol_versions/`). Not approved, not locked. Readiness:
+- T51-T56 (2026-12-27, lead-approved; no inference, no new scores):
+  - matched-baseline held-out comparison (T51; spec ac4b645 pushed first; `scripts/matched_baselines.py`);
+  - one endpoint hierarchy (T52; `cinepipe.endpoints`);
+  - one patient-indexed paired bootstrap for every interval (T53; `cinepipe.paired_bootstrap`);
+  - lock schema 4 with the statistical plan, and a synthetic end-to-end rehearsal (T54; `scripts/rehearse_benchmark.py`);
+  - full-text literature on the closest competitors (T55);
+  - protocol v0.7 draft, statistical analysis plan draft 1.0, manuscript structure and readiness report (T56).
+
+  Results: `docs/followup_results_T51_T55.md`.
+- `docs/protocol_public_benchmark.md` is **v0.7, draft for review** (v0.6, v0.5 and v0.4 archived in `docs/protocol_versions/`).
+  The statistical analysis plan is `docs/statistical_analysis_plan.md` (draft 1.0; the lock hashes it). Not approved, not locked. Readiness:
   `docs/benchmark_readiness_checklist.md`.
 - Paused (lead decision 2026-12-26): `scripts/fetch_acdc_testing.py` (T08, 40 remaining ACDC test patients). The official server
   was unreachable on every attempt on 2026-12-25/26. Do not retry until the lead says so; no other source without approval
@@ -63,8 +73,8 @@ project team's local handoff (not in this repository).
 
 ## Decisions waiting for the research lead
 (IDs as in `NEXT_STEPS.md`.)
-1. D-protocol-v0.2: review the v0.6 draft, the T48 statistical plan draft and `docs/readiness_report_v0.6.md`; approval, lock
-   and T11 are separate.
+1. D-protocol-v0.2: review the v0.7 draft, `docs/statistical_analysis_plan.md` and `docs/readiness_report_v0.7.md`; approval,
+   lock and T11 are separate. Known gap before locking: a single primary-endpoint summary table (checklist A13).
 2. D-geometry-findings: how run-to-run differences are reported (observed range beside results, not a tolerance; T34/T41)
    and whether to keep official settings (P-nondeterminism-source is deferred); coverage findings (T22, T32).
 3. D-acdc-source: while the ACDC server stays down; the T29 drafts are NOT sent and must not be sent without approval.
@@ -79,10 +89,13 @@ project team's local handoff (not in this repository).
   the differences reach the ED/ES frames whenever the pass-2 window moves slightly (4 of 13 pairs).
 - The ten pilot patients are held out from training but NOT from us (development set); never call pilot results an
   independent evaluation (T33).
-- The lock is schema 3: any change to a module imported by the benchmark scripts or to the version pins refuses the locked run;
+- The lock is schema 4: any change to the protocol, the statistical plan, a module imported by the benchmark scripts or the
+  version pins refuses the locked run;
   so does an installed package that differs from its pin (T46). Optional analyses never run unless the lock enables them.
 - Instability scores share predictions with the error they are compared with unless the held-out-seed setting is used (T44);
-  simple baselines (predicted EDV/EF) must be reported beside them (T45).
+  simple baselines (predicted EDV/EF) must come from the same seeds as the scores and be reported beside them (T45, T51).
+  Held-out QC execution is not authorised.
+- Every summary interval uses one shared patient-indexed bootstrap (T53); never add a separate resampling for one outcome.
 - MONAI (imported by CineMA) sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` at import in every run.
 - The coverage wording "drops one end slice" was imprecise; see T22 (both rounding directions lose the last 5 mm).
 - Public tables suppress groups with fewer than 3 patients; per-patient files are named LOCAL_* and stay in `runs/`.

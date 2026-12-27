@@ -79,3 +79,26 @@ def heldout_folds(seeds=(0, 1, 2)) -> list[tuple[int, tuple[int, int]]]:
 def mean_of_two(a, b) -> float | None:
     """Patient score from the two non-held-out seeds; both required."""
     return float((a + b) / 2.0) if _ok(a) and _ok(b) else None
+
+
+def heldout_fold_table(ck, cols: list[str], k: int, outcome: str = "abs_ef_error", pred_ef: str = "B2_pred_ef"):
+    """T51 setting A: one row per family x case x ventricle for held-out seed k.
+
+    Every column in `cols` (scores AND baselines) is the mean of the two other seeds (both required); Q5 is the absolute
+    difference of `pred_ef` between those two seeds; the outcome is seed k's value alone. No seed-k value enters a score or
+    baseline. `ck` has one row per checkpoint x case x ventricle with columns family, seed, case, ventricle, cols, outcome."""
+    import pandas as pd
+
+    used = [s for s in (0, 1, 2) if s != k]
+    rows = []
+    for (fam, case, ven), g in ck.groupby(["family", "case", "ventricle"], sort=True):
+        by = {int(s): r for s, r in zip(g.seed, g.to_dict("records"))}
+        a, b = by.get(used[0], {}), by.get(used[1], {})
+        r = {"family": fam, "case": case, "ventricle": ven, "heldout_seed": k,
+             outcome: by.get(k, {}).get(outcome)}
+        for c in cols:
+            r[c] = mean_of_two(a.get(c), b.get(c))
+        ea, eb = a.get(pred_ef), b.get(pred_ef)
+        r["Q5_seedpair_ef"] = abs(ea - eb) if _ok(ea) and _ok(eb) else None
+        rows.append(r)
+    return pd.DataFrame(rows)

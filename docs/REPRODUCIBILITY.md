@@ -85,6 +85,8 @@ The locked 50-patient run unpacks its own files from `data/raw/acdc/testing_rema
 | Study design diagram and figures (T39) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/study_figures.py --t32 .. --t37 .. --publish` |
 | Native-grid repeat comparison (T41) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/t34_native_comparison.py --t34 runs/<T34 run>` |
 | Shift-only scores, phase regimes, held-out seeds (T42-T45; spec 05871ff) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/qc_scores.py --t10 runs/<T10 run> --t36 runs/<T36 run>` |
+| Matched-baseline comparison (T51; spec ac4b645) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/matched_baselines.py --t42 runs/<T42-T45 run>` |
+| Synthetic end-to-end rehearsal (T54) | Completed 2026-12-27 (synthetic, mock predictions) | `"$PY" -I scripts/rehearse_benchmark.py` |
 | Full 50-patient ACDC benchmark | Planned; refused by the code until the current protocol draft is approved and the research lead creates `configs/public_benchmark_lock.json` (protocol, cohort, code, checkpoint, reference and analysis-definition hashes) | `"$PY" -I scripts/public_benchmark.py --set locked` |
 | Controlled geometry experiments with the model | Planned | Protocol section 9 |
 | Blinded physician review | Design only | `docs/physician_review_design.md` |

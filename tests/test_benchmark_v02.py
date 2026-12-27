@@ -11,6 +11,7 @@ from cinepipe.benchmark import (
     slice_dice_profile,
 )
 from cinepipe.benchmark_lock import (ENTRY_POINTS, LOCK_SCHEMA, PREPROCESSING_FILES, PROTOCOL_FILE, SCORING_FILES,
+                                     STATISTICAL_PLAN_FILE,
                                      current_record, verify_lock)
 from cinepipe.benchmark_summary import (
     account_pairs, checkpoint_flags, family_patient_table, family_summary, majority_vote, paired_family_differences,
@@ -199,7 +200,7 @@ def test_checkpoint_flags_thresholds_and_patient_counts():
 
 def _fake_root(tmp_path):
     root = tmp_path / "repo"
-    for rel in (*SCORING_FILES, *PREPROCESSING_FILES, *ENTRY_POINTS, PROTOCOL_FILE):
+    for rel in (*SCORING_FILES, *PREPROCESSING_FILES, *ENTRY_POINTS, PROTOCOL_FILE, STATISTICAL_PLAN_FILE):
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(f"# content of {rel}\n")
@@ -231,6 +232,7 @@ def test_lock_matches_unchanged_state(tmp_path):
 
 @pytest.mark.parametrize("mutate,expect", [
     (lambda r, z, f: (r / PROTOCOL_FILE).write_text("edited"), "protocol_sha256"),
+    (lambda r, z, f: (r / STATISTICAL_PLAN_FILE).write_text("edited"), "statistical_plan_sha256"),   # T54
     (lambda r, z, f: (z / "patient202.zip").write_bytes(b"other"), "cohort.source_zip_sha256.patient202"),
     (lambda r, z, f: (r / "src/cinepipe/benchmark_summary.py").write_text("x"), "scoring_sha256"),
     (lambda r, z, f: (r / "src/cinepipe/preprocess.py").write_text("x"), "preprocessing_sha256"),
@@ -256,7 +258,7 @@ def test_lock_rejects_pilot_overlap_unapproved_and_old_schema(tmp_path):
     old = {"protocol_sha256": cur["protocol_sha256"], "approved_by_user": "2026-12-31"}
     probs = verify_lock(old, cur)
     assert any("schema" in p for p in probs) and any("missing field: cohort" in p for p in probs)
-    assert LOCK_SCHEMA == 3
+    assert LOCK_SCHEMA == 4
 
 
 def test_lock_changed_analysis_definition(tmp_path):

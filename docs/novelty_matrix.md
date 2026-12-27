@@ -144,3 +144,13 @@ Fournel 2021 remain ABSTRACT ONLY; Ayhan & Berens 2018 TITLE ONLY).
 | T11 measurement stability | Unchanged: **low for the general idea; specifics [A] crop-shift EF instability of released cardiac checkpoints and [B] slice-count rounding / edge planes not found** | Full texts confirm Wang 2019 used flip/rotation/scale (not translation) and Dice-level evaluation; Ng 2023 used noise/blur/deformation. Not found is not evidence of novelty. |
 | T3 / RQ3 failure detection | **Lowered further; defer** | Cardiac QC against Dice/HD is well established (Robinson, Mehrtash, Galati, Ng). Instability against EF error in cine MRI not found in peer-reviewed work, but a December 2026 preprint (Iyer & Stough, arXiv:2612.32263, mainly echo, with ACDC) reports correlated errors across segmentation models and negligible test-time-augmentation effect on EF error. Our own T44: correlations shrink when score and outcome come from different checkpoints, and simple baselines (predicted EDV/EF) match the candidates in some groups (T45). |
 | Re-run repeatability | Unchanged, low importance; corrected by T41 | GPU non-determinism is a known issue (Renard 2020, snippet only). T41: run-to-run differences reach the measured frames through tiny pass-2 window moves. |
+
+## Revision 2026-12-27 (T55, full text of Iyer & Stough and closest competing studies)
+
+See `docs/literature_competing_T55.md`.
+
+| Topic | Change | Reason |
+|---|---|---|
+| T3 / RQ3 failure detection | Unchanged: **defer; low** | Iyer & Stough (preprint, full text): spread-based flags for wrong-side EF calls perform near chance on echo (AUROC 0.47-0.535); EF errors of segmentation architectures correlate 0.93-0.96 on echo but 0.715 on ACDC MRI (two architectures). No peer-reviewed cine-MRI study relating perturbation spread to per-patient EF error was found (Sander 2020: correction effects only; LV-CARE-Diff and CUTE-MRI: preprints, group-level or qualitative). Our T44/T51 pilot results are consistent with weak spread-error links. |
+| Correction to the T47 revision | Dated correction | The T47 row said "test-time augmentation barely changes EF error" and "correlated errors" without modality: both are echo results from a preprint; the ACDC value is 0.715. |
+

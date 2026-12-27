@@ -1,6 +1,6 @@
 # Next steps (public task tracker)
 
-Last updated: 2026-12-27 (T51–T56 approved). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (T51–T56 completed; stopped for review). Working branch: `research-initialization`. Research prototype; nothing here is clinically validated.
 
 This file tracks every public research and development task by status. It is updated at the end of every substantial task
 (see "Session workflow" in `CLAUDE.md`), together with `STATUS.md`, `HANDOFF.md` and `automation/project_status.json`.
@@ -34,12 +34,6 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 | ID | Task | Approved | State | Waiting on |
 |---|---|---|---|---|
-| T51 | Compare existing instability scores with matched predicted EDV and EF baselines. Rotate held-out seed k, deriving both scores and baselines from the other two seeds against error on k. Separately compare same-checkpoint scores and baselines against that checkpoint’s error where defined. Report patient denominators, missingness, all folds and shared-prediction caveats. Test seed separation. | 2026-12-27 | Pending | Saved pilot outputs |
-| T52 | Reconcile draft endpoint hierarchy across protocol, statistical plan and manuscript. Primary by family: RV EF MAE and RV whole-volume Dice at ED and ES. Key secondary: LV EF error and LV/myocardial Dice. Secondary: volumes, LV mass, basal disagreement, joint flags and error cancellation. Refined RV sensitivity conditional secondary pending permission. Preprocessing and QC exploratory only. | 2026-12-27 | Pending | None |
-| T53 | Implement one patient-indexed paired bootstrap plan (10,000 draws, seed 0). Preserve patient identities and multiplicity across outcomes, families, seeds and folds. Apply eligibility within draws. Report effective sample sizes, undefined draws and interval rules. Test reordered rows, unequal missingness, pairing and reproducibility. | 2026-12-27 | Pending | T52 |
-| T54 | Include the statistical plan in the lock hashes and test drift rejection. Rehearse the complete benchmark with synthetic fixtures and mock predictions only, including failures, missingness, optional analysis gates and summaries. Use temporary synthetic locks only. Document any gaps. | 2026-12-27 | Pending | T52–T53 |
-| T55 | Review accessible full texts of Iyer and Stough (arXiv:2612.32263) and closest competing studies. Verify identifiers, publication status, modality and endpoints. Label access level and gaps. Update novelty assessment without unsupported claims. | 2026-12-27 | Pending | None |
-| T56 | Deliver protocol v0.7 draft, final statistical plan draft, manuscript structure and concise readiness report. Check cross-document consistency and list blockers, unresolved decisions and deviations. Leave drafts unapproved and unlocked. Stop for independent review. | 2026-12-27 | Pending | T51–T55 findings and blockers |
 | T08 | Retry the official ACDC download for the remaining 40 only using scripts/fetch_acdc_testing.py. Verify integrity. No alternate source or scoring. If unavailable, log the blocker and continue independent work. | 2026-12-26 | **Paused** (lead decision 2026-12-26). Last retried 09:09-09:36, server unreachable on all 6 attempts; 0 files downloaded. Not retried since; access options documented in `docs/acdc_access.md` (T19) | A new lead decision; the official ACDC server; no alternative source without approval (D-acdc-source). |
 | T11 | Locked benchmark on 40 previously unexamined patients with nine checkpoints. Keep the ten pilot cases separate. Any combined 50-patient summary is descriptive only. | 2026-12-25 (conditional) | **Blocked** | Verified data, applicable reference permissions, separate lead approval of the final protocol and explicit run approval, and a lead-created lock verified by the code. |
 | T-rv-convention | RV reference sensitivity (reframed by T05): how each family's RV errors and the family ranking change between the original ACDC masks and the RVOT-inclusive refined labels (Zhao 2024) | 2026-12-25 (plan) | Pilot run on 10 patients done; **results withheld** | Usage and publication permission for the refined labels (D-refined-labels-permission); the locked protocol. |
@@ -47,7 +41,7 @@ Approval comes only from the research lead. An external reviewer's recommendatio
 
 ## In progress
 
-None. T51–T56 approved and awaiting execution.
+None. T51–T56 completed 2026-12-27; stopped for independent review.
 
 ## Proposed (not approved)
 
@@ -118,6 +112,12 @@ None. T51–T56 approved and awaiting execution.
 | T48 | Held-out 40-patient statistical plan **draft** (estimands, paired patient bootstrap, missingness, multiplicity, optional QC with held-out-seed primary); not executed | 2026-12-27 | `docs/drafts/T48_heldout_statistical_plan_DRAFT.md` |
 | T49 | Manuscript Introduction and Methods revised with access-labelled citations; development and proposed analyses separated; pending results blank | 2026-12-27 | `docs/drafts/T49_manuscript_intro_methods_DRAFT.md` |
 | T50 | Protocol **v0.6 draft (unapproved, unlocked)**, v0.5 archived verbatim; readiness report and checklist (A9, C1c, C2, E7, F4); official preprocessing and inference kept as proposed defaults | 2026-12-27 | `docs/protocol_public_benchmark.md`, `docs/readiness_report_v0.6.md` |
+| T51 | Existing scores vs matched predicted EDV/EF baselines (spec ac4b645 pushed first): held-out seed with scores AND baselines from the two other seeds (3 folds, n = 10, 0 missing) and same-checkpoint secondary; no score consistently better; none exceeded both baselines in any fold for M&Ms-2 LV; raw-rho comparison limitation stated; seed-separation tests | 2026-12-27 | `docs/followup_results_T51_T55.md`; `scripts/matched_baselines.py`; `tests/test_t51_seed_separation.py` |
+| T52 | One endpoint hierarchy (primary per family: RV EF MAE, RV Dice ED/ES; key secondary: LV EF error, LV/myocardial Dice; secondary; conditional secondary RV reference sensitivity; exploratory preprocessing/QC) in protocol section 4, statistical plan, manuscript structure and `cinepipe.endpoints`; consistency test | 2026-12-27 | `src/cinepipe/endpoints.py`; `tests/test_t52_t54.py` |
+| T53 | One patient-indexed paired bootstrap (10,000 draws, seed 0) shared by every summary interval; eligibility within draws; effective n, undefined draws, withholding rules; tests (row order, unequal missingness, pairing, reproducibility); pilot re-summary identical where all patients eligible | 2026-12-27 | `src/cinepipe/paired_bootstrap.py`; `tests/test_t53_paired_bootstrap.py` |
+| T54 | Lock schema 4 hashes the statistical plan (drift refused, tested); synthetic end-to-end rehearsal with mock predictions and temporary synthetic locks: 21/21 checks; gaps documented (single primary-endpoint table missing; inference and real-archive verification not rehearsed) | 2026-12-27 | `scripts/rehearse_benchmark.py`; `docs/followup_results_T51_T55.md` |
+| T55 | Full texts of Iyer & Stough (preprint) and closest competing studies; access levels; corrections (four architectures 0.93–0.96 on echo; 0.715 on ACDC MRI; AUROC 0.47 is the video network's TTA spread); novelty matrix revised | 2026-12-27 | `docs/literature_competing_T55.md`, `docs/novelty_matrix.md` |
+| T56 | Protocol **v0.7 draft (unapproved, unlocked)**, v0.6 archived verbatim; statistical analysis plan draft 1.0; manuscript structure draft; readiness report and checklist (A11–A13, C1d, C2, F4); cross-document consistency checked | 2026-12-27 | `docs/protocol_public_benchmark.md`, `docs/statistical_analysis_plan.md`, `docs/drafts/T56_manuscript_structure_DRAFT.md`, `docs/readiness_report_v0.7.md` |
 
 ## Deferred
 
@@ -132,9 +132,9 @@ None. T51–T56 approved and awaiting execution.
 
 | ID | Question |
 |---|---|
-| D-protocol-v0.2 | Review the v0.6 draft (supersedes v0.5 and v0.4, archived in `docs/protocol_versions/`), the T48 statistical plan draft and `docs/readiness_report_v0.6.md` (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18/T21-T37 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
+| D-protocol-v0.2 | Review the v0.7 draft (supersedes v0.6, v0.5 and v0.4, archived in `docs/protocol_versions/`), the statistical analysis plan draft 1.0 (`docs/statistical_analysis_plan.md`, hashed by the lock) and `docs/readiness_report_v0.7.md` (`docs/protocol_public_benchmark.md`), the readiness checklist and the T10/T16-T18/T21-T37 pilot evidence. Final protocol approval, lock creation and T11 execution remain separate decisions. |
 | D-geometry-findings | After T10, T22, T27, T32 and T34: (a) T34 showed within-session non-repeatability (10 of 13 selected pairs; at most 0.27 EF points / 0.44 ml / 0.4 g, observed maxima) that PyTorch deterministic settings do not remove; T41 showed it reaches the ED/ES frames whenever the pass-2 window moves (4 of 13 pairs). Keep official settings, run once, save all predictions and report the observed range beside results (not as a tolerance; never re-run to change a result)? The source investigation (P-nondeterminism-source) is deferred by the lead. (b) coverage: the last 5 mm of an odd-count 5 mm stack never reaches the model or reaches it as a part-zero plane that is restored to the last native slice (T22, T32); 8 mm stacks gain an edge copy or lose a whole slice. Any protocol or preprocessing action? The slice spacing of the 40 locked patients is unknown until downloaded. |
 | D-acdc-source | If the ACDC server stays down: wait, approve sending the T29 draft to the data owners, or approve a named alternative source after a licence check? |
 | D-license | Which licence for this repository's own code and documentation, once ownership is confirmed? |
-| D-instability-locked | Apply the frozen instability measures (T36, T42–T45 specification) to the 40 locked patients as an optional, exploratory analysis (enabled in the lock, T46), or not at all? Needs new shift inference (~3 GPU h) and its own approval; held-out-seed setting proposed as primary, simple baselines mandatory. Pilot results (T37, T42–T45) are development-only and mixed. |
+| D-instability-locked | Apply the frozen instability measures (T36, T42–T45, T51 specifications) to the 40 locked patients as an optional, exploratory analysis (enabled in the lock, T46), or not at all? Needs new shift inference (~3 GPU h) and its own approval; matched held-out-seed setting proposed as primary. Pilot results (T37, T42–T45, T51) are development-only, weak and mixed; literature (T55) unfavourable. Held-out QC execution is not authorised. |
 | D-refined-labels-permission | Usage and publication permission for the refined ACDC RV labels (no licence file published)? Approve sending the T29 draft request? |

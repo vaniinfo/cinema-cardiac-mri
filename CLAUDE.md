@@ -189,6 +189,8 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/study_figures.py --t32 .. --t37 .. --publish           # T39 design diagram and aggregate figures
 "$PY" -I scripts/t34_native_comparison.py --t34 runs/<T34 run>           # T41 native-grid comparison of saved repeats; no inference
 "$PY" -I scripts/qc_scores.py --t10 runs/<T10 run> --t36 runs/<T36 run>   # T42-T45 shift-only scores, phase regimes, held-out seeds; no inference
+"$PY" -I scripts/matched_baselines.py --t42 runs/<T42-T45 run>          # T51 scores vs matched baselines; no inference
+"$PY" -I scripts/rehearse_benchmark.py                                 # T54 synthetic end-to-end rehearsal (mock predictions, temporary synthetic locks)
 ```
 
 ## Environment rules

@@ -111,6 +111,9 @@ validated. Last revised 2026-12-27 (T35-T37: topics 3 and 11 updated; earlier: T
   - LV mass moves by at most about 10 g (T26);
   - run-to-run repeatability: T27 (9 pairs identical) and T34 (10 of 13 previously varying pairs vary within one session,
     even with deterministic settings; at most 0.27 EF points / 0.44 ml).
+- **Update 2026-12-27 (T51-T55):** with matched baselines (T51) no instability score was consistently better than predicted
+  EDV/EF; the closest preprint (Iyer & Stough, full text, T55) finds spread-based flags near chance on echo. The
+  failure-detection topic stays deferred; the benchmark's primary endpoints are now RV EF MAE and RV Dice (T52).
 - **Update 2026-12-27 (T41-T47):** run-to-run differences reach the measured frames when the pass-2 window moves (T41;
   observed maxima, not tolerances). Instability-error correlations shrink when score and outcome come from different
   checkpoints, and simple baselines (predicted EDV/EF) match the candidates in some groups (T42-T45, development data). The

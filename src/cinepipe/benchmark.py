@@ -28,7 +28,11 @@ ANALYSIS_DEFINITIONS = {
                             "rule (primary, T21/T31); separate majorities then AND = sensitivity"),
     "patient_flag_rule": "positive with >= 2 observed positive seed votes of 3; negative with >= 2 observed negative; else indeterminate",
     "family_abs_error_per_patient": "mean over seeds of |error|",
-    "bootstrap": {"resamples": 10000, "seed": 0, "interval": "percentile 95%"},
+    "bootstrap": {"resamples": 10000, "seed": 0, "interval": "percentile 95%",
+                  # T53: one patient-indexed draw matrix over the expected patient list (sorted IDs) shared by every interval;
+                  # eligibility applied inside each draw; interval withheld if < 5 eligible patients or > 1% undefined draws
+                  "plan": "patient-indexed, shared draws, eligibility within draws (cinepipe.paired_bootstrap)",
+                  "min_eligible_patients": 5, "max_undefined_draw_fraction": 0.01},
     "myocardial_density_g_per_ml": MYO_DENSITY_G_PER_ML,
 }
 

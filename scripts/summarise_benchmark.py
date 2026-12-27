@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from cinepipe.benchmark import ANALYSIS_DEFINITIONS  # noqa: E402
 from cinepipe.benchmark_relations import joint_and_separate_votes, joint_vs_separate_summary  # noqa: E402
+from cinepipe.endpoints import ENDPOINTS  # noqa: E402
+from cinepipe.paired_bootstrap import PatientBootstrap  # noqa: E402
 from cinepipe.benchmark_summary import (  # noqa: E402
     account_pairs, checkpoint_flags, error_columns, family_patient_table, family_summary, outcome_missingness,
     paired_family_differences, patient_flag_counts, reference_sensitivity,
@@ -76,13 +78,14 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     fpt = family_patient_table(fn, errs)
     fpt_seg = family_patient_table(seg_wide, seg_outcomes)
     res["family_patient_values"] = pd.concat([fpt, fpt_seg], ignore_index=True)
-    res["per_family_summary"] = family_summary(fpt, len(pids))
+    boot = PatientBootstrap(pids)   # T53: ONE patient-indexed draw matrix (10,000 draws, seed 0) for every interval below
+    res["per_family_summary"] = family_summary(fpt, len(pids), boot=boot)
     # segmentation outcomes are scores, not errors: report the per-patient seed mean, not error-specific columns
-    res["per_family_segmentation_summary"] = family_summary(fpt_seg, len(pids)).drop(columns=[
+    res["per_family_segmentation_summary"] = family_summary(fpt_seg, len(pids), boot=boot).drop(columns=[
         "abs_error_of_mean_prediction_mean", "abs_error_of_mean_prediction_median", "signed_bias_mean", "signed_bias_median",
         "cancellation_across_seeds_mean"]).rename(columns={"abs_error_mean": "value_mean", "abs_error_median": "value_median",
                                                             "abs_error_ci95": "value_ci95"})
-    res["paired_family_differences"] = paired_family_differences(fpt)
+    res["paired_family_differences"] = paired_family_differences(fpt, boot=boot)
 
     # descriptive flags (v0.2 definitions; original reference) and patient counts (2-of-3 observed votes)
     flags = checkpoint_flags(fn, seg, "original")
@@ -130,7 +133,7 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
     # F, reframed (T05): sensitivity of family errors and rankings to the reference; only if both references were scored
     if {"original", "refined_rv"} <= set(fn.reference):
         res["rv_reference_sensitivity"] = reference_sensitivity(
-            fpt, ["err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"], families=FAMS, pids=pids)  # T13
+            fpt, ["err_rv_edv_model_grid", "err_rv_esv_model_grid", "err_rv_ef_model_grid"], families=FAMS, pids=pids, boot=boot)  # T13, T53
         if rvb is not None and not rvb.empty:
             b = rvb.copy()
             for k in ("original", "refined"):
@@ -143,6 +146,8 @@ def summarise(seg: pd.DataFrame, fn: pd.DataFrame, rvb: pd.DataFrame | None, fai
             agg.insert(0, "n_patients", pp.groupby(["family", "phase"]).size())
             res["rv_basal_by_reference"] = agg.reset_index()
 
+    # T52: the endpoint hierarchy these summaries are read against (protocol section 4; statistical plan section 2)
+    res["endpoint_hierarchy"] = pd.DataFrame([{"endpoint": k, **v} for k, v in ENDPOINTS.items()])
     for k, df in res.items():
         df.round(4).to_csv(out / f"{k}.csv", index=False)
     (out / "README.txt").write_text(

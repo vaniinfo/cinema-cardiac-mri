@@ -25,6 +25,10 @@ T46 (2026-12-27): two additions, both checked only on synthetic fixtures so far.
   scripts. An enabled analysis whose files drifted refuses the run; an analysis that is absent or disabled is never run
   (`optional_analysis_allowed`). Whether any optional analysis is enabled for the locked set is a lead decision
   (D-instability-locked); nothing here enables one.
+
+T54 (2026-12-27): schema 4. The lock also records `statistical_plan_sha256` (docs/statistical_analysis_plan.md); an edited
+plan refuses the run, and schema-3 locks are refused. The endpoint hierarchy (cinepipe.endpoints) is covered by the
+analysis-code closure because the summaries import it.
 """
 
 from __future__ import annotations
@@ -40,12 +44,13 @@ import yaml
 
 from cinepipe.benchmark import ANALYSIS_DEFINITIONS
 
-LOCK_SCHEMA = 3
+LOCK_SCHEMA = 4
 SCORING_FILES = ("src/cinepipe/benchmark.py", "src/cinepipe/benchmark_scoring.py", "src/cinepipe/benchmark_summary.py",
                  "scripts/public_benchmark.py", "scripts/summarise_benchmark.py")
 PREPROCESSING_FILES = ("src/cinepipe/preprocess.py", "src/cinepipe/segment.py", "src/cinepipe/checkpoint.py",
                        "src/cinepipe/convert.py", "src/cinepipe/input_verification.py")
 PROTOCOL_FILE = "docs/protocol_public_benchmark.md"
+STATISTICAL_PLAN_FILE = "docs/statistical_analysis_plan.md"
 # every script whose output feeds a locked result; their project imports are followed recursively (T31)
 ENTRY_POINTS = ("scripts/public_benchmark.py", "scripts/rescore_benchmark.py", "scripts/summarise_benchmark.py")
 ENVIRONMENT_FILES = ("configs/constraints.txt", "configs/requirements-extra.txt", "scripts/setup_env.sh", "pyproject.toml")
@@ -55,7 +60,7 @@ OPTIONAL_ANALYSES = {
                     "entry_points": ("scripts/instability_measures.py", "scripts/instability_vs_error.py",
                                      "scripts/qc_scores.py")},
 }
-REQUIRED = ("lock_schema", "approved_by_user", "protocol_sha256", "cohort", "pilot_patients", "scoring_sha256",
+REQUIRED = ("lock_schema", "approved_by_user", "protocol_sha256", "statistical_plan_sha256", "cohort", "pilot_patients", "scoring_sha256",
             "preprocessing_sha256", "analysis_code_sha256", "environment_sha256", "models", "references",
             "analysis_definitions")
 
@@ -207,6 +212,7 @@ def current_record(root: Path, cohort_pids: list[str], pilot_pids: list[str], zi
                    refined_dir: Path | None = None, refined_source: str | None = None) -> dict:
     """Everything the lock fixes, computed from the files as they are now (no approval fields)."""
     return {"lock_schema": LOCK_SCHEMA, "protocol_sha256": sha_file(root / PROTOCOL_FILE),
+            "statistical_plan_sha256": sha_file(root / STATISTICAL_PLAN_FILE),
             "cohort": cohort_record(cohort_pids, zips_dir), "pilot_patients": sorted(pilot_pids),
             "scoring_sha256": files_sha(root, SCORING_FILES), "preprocessing_sha256": files_sha(root, PREPROCESSING_FILES),
             "analysis_code_sha256": files_sha(root, dependency_closure(root)),

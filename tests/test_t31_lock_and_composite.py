@@ -34,6 +34,7 @@ def _root(tmp_path):
         "src/cinepipe/deep.py": "g = 1\n",
         "src/cinepipe/unused.py": "h = 2\n",
         "docs/protocol_public_benchmark.md": "protocol\n",
+        "docs/statistical_analysis_plan.md": "plan\n",   # T54: hashed by the lock (schema 4)
         # T46: pins are now compared with the running environment, so the fixture pins the installed pytest version
         "configs/constraints.txt": f"pytest=={importlib.metadata.version('pytest')}\n",
         "configs/seg_acdc_sax_0.yaml": "checkpoint:\n  revision: abc\n  sha256: h\n",

@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-27 (after tasks T41-T50). Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (after tasks T51-T56). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -217,6 +217,39 @@ fixtures were used.
   - Protocol **v0.6 draft, unapproved and unlocked** (v0.5 archived): `docs/protocol_public_benchmark.md`.
   - Readiness report: `docs/readiness_report_v0.6.md`.
 
+### Preparation cycle T51-T56: endpoints, statistics, lock rehearsal and protocol v0.7 draft (2026-12-27; approved by the research lead; no inference)
+
+Results: `docs/followup_results_T51_T55.md`.
+
+- **Fairer comparison with simple scores (T51; specification ac4b645, pushed first).** The predicted EDV and EF baselines
+  now come from the same two seeds as the instability scores, and are compared with the third seed's EF error.
+  - No instability score was consistently better.
+  - For M&Ms-2 LV, none beat both simple baselines in any fold.
+  - Tests confirm that the held-out seed never enters a score or baseline.
+- **One endpoint hierarchy (T52)**, the same in the protocol, the statistical plan, the manuscript structure and the code.
+  - Primary, per family: RV EF mean absolute error, and RV Dice at ED and ES.
+  - Key secondary: LV EF error, LV and myocardial Dice.
+  - RV reference sensitivity only if permission is granted.
+  - Preprocessing and QC exploratory only.
+- **One bootstrap for every interval (T53).** Patients are resampled by ID with the same draws for every outcome and family.
+  Eligibility is applied inside each draw, and effective sample sizes are reported. On the saved pilot, the summaries are
+  unchanged, because every pilot patient is eligible.
+- **Lock and rehearsal (T54).**
+  - The lock now also hashes the statistical plan (schema 4).
+  - A full rehearsal with 8 synthetic patients and mock predictions passed 21 of 21 checks.
+  - Gap found: the primary endpoints are spread across two summary tables.
+- **Literature (T55).**
+  - The closest preprint (Iyer & Stough) was read in full.
+  - Spread-based flags are near chance on echo.
+  - EF errors of segmentation architectures correlate at 0.93-0.96 on echo and 0.715 on ACDC MRI.
+  - The 0.47 AUROC belongs to a video network, not a segmentation network.
+  - The earlier notes are corrected.
+- **Drafts (T56).**
+  - Protocol **v0.7 draft, unapproved and unlocked** (v0.6 archived).
+  - Statistical analysis plan, draft 1.0.
+  - Manuscript structure draft.
+  - Readiness report: `docs/readiness_report_v0.7.md`.
+
 ### Repository preparation for public release (2026-12-26)
 
 - Clinical details are read from a local-only configuration file, never from tracked code. Synthetic examples, data schemas and
@@ -238,7 +271,7 @@ fixtures were used.
 ## Decisions pending (research lead)
 
 Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
-1. D-protocol-v0.2: review protocol v0.6 (draft), the T48 statistical plan draft, the readiness report and the pilot evidence. Approval, lock creation and the
+1. D-protocol-v0.2: review protocol v0.7 (draft), the statistical analysis plan (draft 1.0), the readiness report and the pilot evidence. Approval, lock creation and the
    locked run (T11) are separate decisions.
 2. D-geometry-findings:
    - how to report run-to-run differences (T34/T41: deterministic settings do not remove them; they reach the measured
@@ -261,7 +294,7 @@ Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
 
 ## Next step
 
-See `NEXT_STEPS.md`. Stopped for independent review after T41-T50 (2026-12-27). The locked run needs the data (T08 paused),
+See `NEXT_STEPS.md`. Stopped for independent review after T51-T56 (2026-12-27). Held-out QC execution is not authorised. The locked run needs the data (T08 paused),
 an approved final protocol and a lead-created lock. No training, clinical work, downloads, lock creation, external
 correspondence, new inference or access to the 40 locked cases happened in this step; T08 stays paused, T11 blocked and
 P-nondeterminism-source deferred.

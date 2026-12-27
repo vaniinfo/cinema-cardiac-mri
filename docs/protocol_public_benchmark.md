@@ -1,6 +1,9 @@
 # Protocol: nine-checkpoint public benchmark, RV reference sensitivity and geometry experiments (ACDC)
 
-Version 0.6, 2026-12-27. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.6 revises v0.5 under tasks T41-T50
+Version 0.7, 2026-12-27. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.7 revises v0.6 under tasks T51-T56
+(approved by the research lead on 2026-12-27; evidence in `docs/followup_results_T51_T55.md`; statistical analysis plan
+`docs/statistical_analysis_plan.md` (draft 1.0, hashed by the lock); readiness report `docs/readiness_report_v0.7.md`; v0.6 is
+archived verbatim in `docs/protocol_versions/protocol_public_benchmark_v0.6.md`). v0.6 revised v0.5 under tasks T41-T50
 (approved by the research lead on 2026-12-27; evidence in `docs/followup_results_T41_T46.md`; readiness report
 `docs/readiness_report_v0.6.md`; draft statistical plan `docs/drafts/T48_heldout_statistical_plan_DRAFT.md`; v0.5 is archived
 verbatim in `docs/protocol_versions/protocol_public_benchmark_v0.5.md`). v0.5 revised v0.4 under tasks T31-T40
@@ -29,6 +32,11 @@ lock; the analysis code never does.
   file path) and of the environment pins (`configs/constraints.txt`, `configs/requirements-extra.txt`, `scripts/setup_env.sh`
   with the pinned upstream CineMA commit, `pyproject.toml`). A new or changed analysis dependency, or a changed pin, refuses
   the run; schema-2 locks are refused. Third-party packages are fixed by the pins, not hashed file by file.
+- **Statistical plan in the lock (v0.7, T54; lock schema 4):** the lock also records the sha256 of
+  `docs/statistical_analysis_plan.md`; an edited plan refuses the run, and schema-3 locks are refused. The endpoint hierarchy
+  (`cinepipe.endpoints`) is part of the hashed analysis-code closure. The full chain (lock, scoring, failures, missingness,
+  optional-analysis gates, summaries) was rehearsed with synthetic patients, mock predictions and temporary synthetic locks
+  only (T54; `scripts/rehearse_benchmark.py`); gaps are listed in `docs/followup_results_T51_T55.md`.
 - **Runtime and optional analyses (v0.6, T46; tested on synthetic fixtures only):** the run is also refused if any installed
   package differs from an exact pin in the environment files (hashing the pin files alone cannot detect a drifted
   environment). Optional analyses (the instability measures of section 6) are disabled unless the lock enables them by name
@@ -99,17 +107,23 @@ lock; the analysis code never does.
   save all predictions, report the observed run-to-run range of this machine beside results (an observed maximum on selected
   pairs, not a validated tolerance), and never re-run to change a result.
 
-## 4. Outcomes (per patient, per checkpoint, per reference set)
-Primary (E): LV, RV and myocardial Dice at ED and ES; RV EF error (prediction - reference, percentage points) against each reference.
-Primary (F): change between references in each family's patient-level absolute RV EDV, ESV and EF error; family ranking by mean
-absolute RV EF error under each reference; basal RV Dice and basal RV volume error against each reference.
-Secondary: minimum basal per-slice Dice (v0.2, section 5) for LV cavity, myocardium and RV cavity at ED and ES; HD95 and symmetric
-mean surface distance (mm, 3D, scan grid; continuous only); LV EDV, ESV, EF errors; RV EDV, ESV errors; myocardial volume at ED and
-LV mass (x 1.05 g/ml; ACDC includes papillary muscles in the cavity, so mass excludes them in both reference and prediction); most
-basal slice containing RV (mm from the stack's basal end) for prediction and both references; per-slice RV volume; basal, mid and
-apical signed volume errors.
-Volumes: model grid (primary, matching our clinical baseline) and scan grid after restoration (secondary); reference volumes from
-the masks on their own grid. ED/ES = the dataset's frames (reference phases); automatic phase selection is reported separately.
+## 4. Outcomes and endpoint hierarchy (per patient, per checkpoint family; hierarchy reconciled in v0.7, T52)
+One hierarchy is used in this protocol, the statistical analysis plan (`docs/statistical_analysis_plan.md`) and the manuscript;
+its machine-readable form is `cinepipe.endpoints.ENDPOINTS`. Family value per patient = mean over its three seeds (section 6).
+Errors on the model grid at the dataset ED/ES frames against the original ACDC labels; Dice = whole-volume Dice on the scan grid.
+
+| Tier | Endpoints (per family) |
+|---|---|
+| Primary | RV EF mean absolute error (MAE, percentage points); RV whole-volume Dice at ED; RV whole-volume Dice at ES |
+| Key secondary | LV EF error (MAE; signed bias reported beside it); LV cavity Dice at ED and ES; myocardial Dice at ED and ES |
+| Secondary | LV and RV EDV and ESV errors (signed and absolute, ml); LV mass error (1.05 g/ml; ACDC includes papillary muscles in the cavity, so mass excludes them in both reference and prediction); basal disagreement (minimum basal per-slice Dice, section 5; basal, mid and apical signed volume errors; most basal slice containing RV); joint composite flags (section 5); error cancellation (slice, regional, ED-ES and cross-seed; section 6); HD95 and symmetric mean surface distance (mm, 3D, scan grid; continuous only) |
+| Conditional secondary | RV reference sensitivity (F): change between the original and refined RV references in each family's RV EDV, ESV and EF error, basal RV Dice and volume error, and the family ranking. Reported only if usage and publication permission for the refined labels is granted (D-refined-labels-permission); otherwise omitted, and the omission is stated |
+| Exploratory | Preprocessing sensitivity (G, section 9) and reference-free instability / QC scores (section 6). Only if separately approved; both need new inference on the locked cohort; never used to support a primary claim |
+
+v0.6 and earlier listed all Dice values and RV EF error as co-primary and F as primary; v0.7 narrows the primary set to the RV
+(the structure with the largest and least consistent errors in the pilot and in the literature) and makes F conditional.
+Volumes: model grid (primary for every volume-based endpoint, matching our clinical baseline) and scan grid after restoration
+(secondary). Reference volumes from the masks on their own grid. Automatic phase selection is reported separately.
 
 ## 5. Definitions fixed before seeing locked data
 - Base end of the stack: end slice of the reference LV cavity at ED with the larger area.
@@ -158,8 +172,11 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
 - Within-family seed variability: per patient SD across seeds; median across patients. Between-family: per patient SD of the
   three family values; median across patients.
 - Paired family comparisons: per-patient differences of the primary absolute error (e.g. abs(ACDC) - abs(M&Ms-2)) on the patients
-  complete in both families (the number dropped is reported); mean with 95% percentile bootstrap CI over patients (10,000
-  resamples, seed 0). No p-values as primary results; no multiple-comparison claims.
+  complete in both families (the number dropped is reported); mean with a 95% percentile interval from the shared
+  patient-indexed bootstrap (v0.7, T53; statistical plan section 3: one draw matrix of 10,000 draws, seed 0, over the expected
+  patient list for every interval; eligibility inside each draw; effective sample size and undefined draws reported;
+  interval withheld with < 5 eligible patients or > 1% undefined draws). No p-values as primary results; no
+  multiple-comparison claims.
 - **Patient-level flag counts (v0.2, T02; v0.3, T12):** a flag is positive for a patient and family only with at least two
   observed positive votes of three seeds, negative only with at least two observed negative votes, and indeterminate otherwise
   (missing seeds and undefined votes never count either way). Counts are formed on the full expected patient x family x
@@ -184,9 +201,15 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   worst of the four 10 mm shifts per checkpoint and seeds aggregated as the mean of |change|; recurrence = seeds above a
   threshold (two of three observed); thresholds (5 / 10 EF points; 10 / 20 / 30 ml; 10 / 20 / 30 g) are exploratory. Spread is
   reported, never only the mean. LV mass is included (ED, 1.05 g/ml, model grid).
-- **Statistical plan (v0.6, T48; draft):** estimands, patient-level paired bootstrap uncertainty, missingness, multiplicity and
-  the separation of development and held-out analyses are drafted in `docs/drafts/T48_heldout_statistical_plan_DRAFT.md`.
-  It is not part of this protocol until the lead approves it; where it conflicts with this section, this section applies.
+- **Statistical plan (v0.7, T52-T53; draft 1.0):** `docs/statistical_analysis_plan.md` holds the endpoint hierarchy (section
+  4), the shared patient-indexed bootstrap, missingness, multiplicity and the separation of development and held-out
+  analyses. It supersedes the T48 draft (kept in `docs/drafts/`). It is hashed by the lock and becomes binding only with the
+  lead's approval of this protocol; a conflict between the two is a defect to fix before locking.
+- **Matched baselines (v0.7, T51; development results only):** with scores AND simple baselines both taken from the two
+  non-held-out seeds (`docs/matched_baselines_spec_T51.md`, committed before computation), instability scores exceeded
+  both matched baselines in some folds and groups (e.g. M&Ms RV) but in no fold for M&Ms-2 LV; no score was consistently
+  better; if the optional analysis is ever approved, this matched held-out setting
+  is its primary setting.
 - **Shift-only scores, phase regimes and held-out-seed setting (v0.6, T42-T45; development results only):** the specification
   `docs/qc_scores_spec_T42_T45.md` (committed before computation) adds shift-only scores that exclude the baseline (Q1-Q4),
   crop effects at fixed baseline automatic frames (S1_BF), the seed-pair EF difference (Q5) and simple reference-free
@@ -326,3 +349,11 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
   v0.5 archived verbatim in `docs/protocol_versions/`. Unresolved: D-protocol-v0.2 (final approval), D-geometry-findings (a)
   run-to-run reporting / settings, (b) coverage; D-acdc-source; D-refined-labels-permission; D-instability-locked. Not
   approved, not locked.
+- 0.7 (2026-12-27, draft for review): one endpoint hierarchy (primary per family: RV EF MAE and RV Dice at ED and ES; key
+  secondary: LV EF error, LV and myocardial Dice; secondary: volumes, LV mass, basal disagreement, joint flags, cancellation;
+  conditional secondary: RV reference sensitivity pending permission; exploratory: preprocessing and QC) across protocol,
+  statistical plan and manuscript (T52, section 4); one shared patient-indexed bootstrap for every interval (T53, section 6);
+  statistical plan hashed by the lock, schema 4, and a synthetic end-to-end rehearsal (T54, section 0); matched-baseline
+  held-out comparison (T51, section 6); literature corrections (T55). v0.6 archived verbatim in `docs/protocol_versions/`.
+  Unresolved: D-protocol-v0.2 (final approval of protocol and statistical plan), D-geometry-findings, D-acdc-source,
+  D-refined-labels-permission, D-instability-locked, D-license. Not approved, not locked.

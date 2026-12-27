@@ -10,8 +10,8 @@
   },
   "updated": "2026-12-27",
   "research_phase": {
-    "id": "followups-T41-T50-review-checkpoint",
-    "description": "Lead-approved tasks T41-T50 done without new inference, on saved outputs of the ten public ACDC pilot patients (a development set) and synthetic fixtures: T34 repeats compared on the native grid and the 'never at ED/ES frames' statement corrected (T41); shift-only scores, phase regimes, held-out-seed rotation and simple baselines specified before computing and evaluated descriptively (T42-T45); runtime-vs-pin and optional-analysis lock checks (T46); full-text literature check (T47); held-out statistical plan draft (T48); manuscript Introduction/Methods revision (T49); protocol v0.6 draft and readiness report (T50). Stopped for independent review. Protocol unapproved and unlocked."
+    "id": "preparation-T51-T56-review-checkpoint",
+    "description": "Lead-approved tasks T51-T56 done without new inference or new scores, on saved outputs of the ten public ACDC pilot patients (a development set), synthetic fixtures and mock predictions: matched-baseline held-out comparison (T51); one endpoint hierarchy (T52); one patient-indexed paired bootstrap (T53); lock schema 4 with the statistical plan and a synthetic end-to-end rehearsal (T54); full-text literature on the closest competitors (T55); protocol v0.7 draft, statistical analysis plan draft 1.0, manuscript structure and readiness report (T56). Stopped for independent review. Protocol and plan unapproved and unlocked; held-out QC not authorised."
   },
   "completed_milestones": [
     {
@@ -88,6 +88,11 @@
       "id": "M15-followups-T41-T50",
       "date": "2026-12-27",
       "summary": "T41-T50 (no inference): run-to-run differences reach the ED/ES frames whenever the pass-2 window moves (22 of 130 comparisons, 4 of 13 pairs; all measurement variation from those pairs); observed maxima not tolerances; shift-only scores and held-out-seed rotation: instability-error correlations shrink when score and outcome come from different checkpoints, simple baselines match in some groups; lock refuses runtime drift from pins and gates optional analyses; full-text literature check lowers the failure-detection topic; statistical plan draft; protocol v0.6 draft (unapproved, unlocked). docs/followup_results_T41_T46.md"
+    },
+    {
+      "id": "M16-preparation-T51-T56",
+      "date": "2026-12-27",
+      "summary": "Primary endpoints per family: RV EF MAE and RV Dice at ED/ES; one shared patient-indexed bootstrap; lock schema 4 hashes the statistical plan; synthetic end-to-end rehearsal 21/21 checks (gap: single primary-endpoint table); matched baselines: no instability score consistently better; literature: spread-based flags near chance on echo (preprint), no peer-reviewed cine-MRI spread-vs-EF-error study found. docs/followup_results_T51_T55.md"
     }
   ],
   "approved_tasks": [
@@ -115,7 +120,7 @@
   "pending_decisions": [
     {
       "id": "D-protocol-v0.2",
-      "question": "Review protocol v0.6 (draft), the T48 statistical plan draft, docs/readiness_report_v0.6.md and the pilot evidence (T10, T16-T18, T21-T45); approval, lock creation and T11 are separate decisions."
+      "question": "Review protocol v0.7 (draft), the statistical analysis plan draft 1.0 (docs/statistical_analysis_plan.md, hashed by the lock), docs/readiness_report_v0.7.md and the pilot evidence; approval, lock creation and T11 are separate decisions. Known gap before locking: single primary-endpoint summary table."
     },
     {
       "id": "D-geometry-findings",
@@ -131,7 +136,7 @@
     },
     {
       "id": "D-instability-locked",
-      "question": "Apply the frozen instability measures (T36, T42-T45) to the 40 locked patients as an optional exploratory analysis enabled in the lock, or not at all? Needs new shift inference (~3 GPU h) and its own approval; held-out-seed setting proposed as primary."
+      "question": "Apply the frozen instability measures (T36, T42-T45, T51) to the 40 locked patients as an optional exploratory analysis enabled in the lock, or not at all? Needs new shift inference (~3 GPU h) and its own approval; matched held-out-seed setting proposed as primary. Pilot evidence weak and mixed; held-out QC not authorised."
     },
     {
       "id": "D-refined-labels-permission",
@@ -252,6 +257,18 @@
       "data": "public (saved T10 predictions and T36 outputs, original labels)",
       "script": "scripts/qc_scores.py",
       "status": "complete; descriptive; no inference"
+    },
+    {
+      "id": "20261227_104544_matched_baselines_T51",
+      "data": "public (saved T42-T45 scores, original labels)",
+      "script": "scripts/matched_baselines.py",
+      "status": "complete; descriptive; no inference"
+    },
+    {
+      "id": "20261227_152642_benchmark_rehearsal_T54",
+      "data": "synthetic patients and mock predictions only",
+      "script": "scripts/rehearse_benchmark.py",
+      "status": "complete; 21/21 checks"
     }
   ],
   "tests": {
@@ -278,10 +295,11 @@
     "Not clinically validated; outputs are not clinical measurements.",
     "T21-T27 evidence: ten previously examined patients; one 5 mm stack, no real 8 mm stack; repeatability subset excluded every pair that varied in T10; thresholds exploratory; many uncorrected descriptive correlations.",
     "T31-T37 evidence: the ten pilot patients are a development set (held out from training, not from us); GPU re-runs not bit-identical even with deterministic settings (<= 0.27 EF points observed on selected pairs); instability-error correlations are 38 uncorrected, non-independent correlations on 10 patients; literature check abstract-only.",
-    "T41-T45 evidence: run-to-run maxima are observed on selected pairs on one machine, not tolerances; instability-error relations are many uncorrected, non-independent correlations on 10 development patients and partly reflect predictions shared by score and outcome; literature check non-systematic, some papers abstract-only."
+    "T41-T45 evidence: run-to-run maxima are observed on selected pairs on one machine, not tolerances; instability-error relations are many uncorrected, non-independent correlations on 10 development patients and partly reflect predictions shared by score and outcome; literature check non-systematic, some papers abstract-only.",
+    "T51-T55: matched-baseline comparison uses raw rho (prespecified), which favours scores when a baseline relates negatively to error; rehearsal does not cover model inference or real-archive verification; literature check non-systematic, two key texts unavailable."
   ],
   "next_recommended_actions": [
-    "Independent review of T41-T50 (docs/followup_results_T41_T46.md, docs/literature_fulltext_T47.md, docs/drafts/T48_heldout_statistical_plan_DRAFT.md, docs/drafts/T49_manuscript_intro_methods_DRAFT.md, protocol v0.6 draft, docs/readiness_report_v0.6.md).",
+    "Independent review of T51-T56 (docs/followup_results_T51_T55.md, docs/statistical_analysis_plan.md, protocol v0.7 draft, docs/readiness_report_v0.7.md, docs/literature_competing_T55.md, docs/drafts/T56_manuscript_structure_DRAFT.md).",
     "Lead decisions D-protocol-v0.2, D-geometry-findings, D-instability-locked, D-acdc-source, D-refined-labels-permission and D-license."
   ],
   "task_tracker": "NEXT_STEPS.md",
