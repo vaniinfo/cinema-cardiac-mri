@@ -34,7 +34,7 @@ import torch  # noqa: E402
 
 from cinepipe import DISCLAIMER  # noqa: E402
 from cinepipe.benchmark import LV, MYO  # noqa: E402
-from cinepipe.benchmark_lock import current_record, verify_lock  # noqa: E402
+from cinepipe.benchmark_lock import current_record, verify_lock, verify_optional  # noqa: E402
 from cinepipe.benchmark_scoring import FAMILY, load_case as _load_case, score  # noqa: E402
 from cinepipe.checkpoint import load_model_config, load_segmentation_model  # noqa: E402
 from cinepipe.convert import Grid, write_4d  # noqa: E402,F401
@@ -75,7 +75,7 @@ def case_list(which: str) -> tuple[list[str], Path, dict]:
     if missing:
         raise SystemExit(f"locked set refused: {len(missing)} of {len(pids)} cohort source files not downloaded")
     current = current_record(ROOT, pids, sel, LOCKED_ZIPS, MODELS, REFINED, REFINED_SOURCE)
-    problems = verify_lock(lock, current)
+    problems = verify_lock(lock, current) + verify_optional(lock, ROOT)   # T46: optional analyses only if enabled
     if problems:
         raise SystemExit("locked set refused (lock drift):\n  " + "\n  ".join(problems))
     # never trust an existing folder alone: verify it against the locked archive, or unpack afresh into a new folder

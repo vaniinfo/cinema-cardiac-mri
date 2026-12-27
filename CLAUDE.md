@@ -187,6 +187,8 @@ source scripts/env.sh                     # sets PY, HF_HOME, UV_CACHE_DIR (all 
 "$PY" -I scripts/instability_measures.py --t10 runs/<T10 run>          # T36 reference-independent measures; no inference
 "$PY" -I scripts/instability_vs_error.py --t36 runs/<T36 run>          # T37 descriptive comparison with reference error
 "$PY" -I scripts/study_figures.py --t32 .. --t37 .. --publish           # T39 design diagram and aggregate figures
+"$PY" -I scripts/t34_native_comparison.py --t34 runs/<T34 run>           # T41 native-grid comparison of saved repeats; no inference
+"$PY" -I scripts/qc_scores.py --t10 runs/<T10 run> --t36 runs/<T36 run>   # T42-T45 shift-only scores, phase regimes, held-out seeds; no inference
 ```
 
 ## Environment rules

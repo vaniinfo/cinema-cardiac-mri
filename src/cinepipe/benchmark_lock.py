@@ -15,13 +15,25 @@ benchmark_relations.py, series_analysis.py, the package __init__ and rescore_ben
 `dependency_closure`, a static reading of the import statements, plus project scripts loaded by file path), and
 `environment_sha256` (dependency pins and the pinned upstream CineMA commit). Third-party packages are fixed by those pins,
 not hashed file by file.
+
+T46 (2026-12-27): two additions, both checked only on synthetic fixtures so far.
+- Runtime vs pins: `current_record` also lists every installed package whose version differs from an exact pin
+  (`name==version`) in the environment files; any mismatch refuses the run. Hashing the pin files alone could not detect an
+  environment that drifted from its pins.
+- Optional analyses (for example the T36/T42 instability measures): disabled unless the lock contains
+  `optional_analyses.<name>` with `enabled: true` and the sha256 of its specification files and of the import closure of its
+  scripts. An enabled analysis whose files drifted refuses the run; an analysis that is absent or disabled is never run
+  (`optional_analysis_allowed`). Whether any optional analysis is enabled for the locked set is a lead decision
+  (D-instability-locked); nothing here enables one.
 """
 
 from __future__ import annotations
 
 import ast
 import hashlib
+import importlib.metadata
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -37,6 +49,12 @@ PROTOCOL_FILE = "docs/protocol_public_benchmark.md"
 # every script whose output feeds a locked result; their project imports are followed recursively (T31)
 ENTRY_POINTS = ("scripts/public_benchmark.py", "scripts/rescore_benchmark.py", "scripts/summarise_benchmark.py")
 ENVIRONMENT_FILES = ("configs/constraints.txt", "configs/requirements-extra.txt", "scripts/setup_env.sh", "pyproject.toml")
+PIN_FILES = ("configs/constraints.txt", "configs/requirements-extra.txt")
+OPTIONAL_ANALYSES = {
+    "instability": {"spec_files": ("docs/instability_measures_spec_T36.md", "docs/qc_scores_spec_T42_T45.md"),
+                    "entry_points": ("scripts/instability_measures.py", "scripts/instability_vs_error.py",
+                                     "scripts/qc_scores.py")},
+}
 REQUIRED = ("lock_schema", "approved_by_user", "protocol_sha256", "cohort", "pilot_patients", "scoring_sha256",
             "preprocessing_sha256", "analysis_code_sha256", "environment_sha256", "models", "references",
             "analysis_definitions")
@@ -121,6 +139,70 @@ def reference_record(refined_dir: Path | None, pids: list[str], refined_source: 
     return rec
 
 
+def parse_pins(text: str) -> dict:
+    """Exact pins `name==version` from a requirements/constraints text (comments, markers and unpinned lines ignored)."""
+    pins = {}
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" not in line:
+            continue
+        name, ver = line.split("==", 1)
+        name = re.split(r"[\[;<>=!~ ]", name.strip())[0]
+        pins[name.lower().replace("_", "-")] = ver.split(";", 1)[0].strip()
+    return pins
+
+
+def installed_versions(names) -> dict:
+    out = {}
+    for n in names:
+        try:
+            out[n] = importlib.metadata.version(n)
+        except importlib.metadata.PackageNotFoundError:
+            out[n] = None
+    return out
+
+
+def runtime_mismatches(pins: dict, installed: dict) -> list[str]:
+    """Pinned packages whose installed version differs (or that are not installed). Sorted, names and versions only."""
+    return [f"{n}: pinned {v}, installed {installed.get(n)}" for n, v in sorted(pins.items()) if installed.get(n) != v]
+
+
+def runtime_record(root: Path, installed: dict | None = None) -> list[str]:
+    pins = {}
+    for f in PIN_FILES:
+        if (root / f).is_file():
+            pins.update(parse_pins((root / f).read_text(encoding="utf-8")))
+    return runtime_mismatches(pins, installed if installed is not None else installed_versions(pins))
+
+
+def optional_record(root: Path, name: str) -> dict:
+    """What the lock fixes for one optional analysis when the lead enables it."""
+    d = OPTIONAL_ANALYSES[name]
+    return {"enabled": True, "spec_sha256": files_sha(root, d["spec_files"]),
+            "code_sha256": files_sha(root, dependency_closure(root, d["entry_points"]))}
+
+
+def verify_optional(lock: dict, root: Path) -> list[str]:
+    """Problems for the optional analyses recorded in the lock. Absent or disabled analyses are not checked (never run)."""
+    problems = []
+    for name, rec in (lock.get("optional_analyses") or {}).items():
+        if name not in OPTIONAL_ANALYSES:
+            problems.append(f"optional_analyses.{name}: unknown analysis")
+            continue
+        if not rec.get("enabled"):
+            continue
+        _diff(f"optional_analyses.{name}", rec, optional_record(root, name), problems)
+    return problems
+
+
+def optional_analysis_allowed(lock: dict, root: Path, name: str) -> bool:
+    """True only if the lock enables this analysis and its specification and code are unchanged."""
+    rec = (lock.get("optional_analyses") or {}).get(name)
+    if not rec or not rec.get("enabled"):
+        return False
+    return not [p for p in verify_optional({"optional_analyses": {name: rec}}, root)]
+
+
 def current_record(root: Path, cohort_pids: list[str], pilot_pids: list[str], zips_dir: Path, models: list[str],
                    refined_dir: Path | None = None, refined_source: str | None = None) -> dict:
     """Everything the lock fixes, computed from the files as they are now (no approval fields)."""
@@ -130,7 +212,8 @@ def current_record(root: Path, cohort_pids: list[str], pilot_pids: list[str], zi
             "analysis_code_sha256": files_sha(root, dependency_closure(root)),
             "environment_sha256": files_sha(root, [f for f in ENVIRONMENT_FILES if (root / f).is_file()]),
             "models": model_records(root, models), "references": reference_record(refined_dir, cohort_pids, refined_source),
-            "analysis_definitions": json.loads(json.dumps(ANALYSIS_DEFINITIONS))}
+            "analysis_definitions": json.loads(json.dumps(ANALYSIS_DEFINITIONS)),
+            "runtime_mismatches": runtime_record(root)}
 
 
 def _diff(path: str, a, b, out: list[str]) -> None:
@@ -157,6 +240,8 @@ def verify_lock(lock: dict, current: dict) -> list[str]:
         if k in ("lock_schema", "approved_by_user") or k not in lock or k not in current:
             continue
         _diff(k, lock[k], current[k], problems)
+    for m in current.get("runtime_mismatches", []):
+        problems.append(f"runtime differs from pins: {m}")
     overlap = set(current.get("cohort", {}).get("patients", [])) & set(current.get("pilot_patients", []))
     if overlap:
         problems.append(f"locked cohort overlaps the pilot cohort ({len(overlap)} patients)")

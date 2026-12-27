@@ -1,7 +1,10 @@
 # Protocol: nine-checkpoint public benchmark, RV reference sensitivity and geometry experiments (ACDC)
 
-Version 0.5, 2026-12-27. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.5 revises v0.4 under tasks T31-T40
-(approved by the research lead on 2026-12-27; evidence in `docs/followup_results_T31_T37.md`; v0.4 is archived verbatim in
+Version 0.6, 2026-12-27. **Status: DRAFT FOR REVIEW, not approved, not locked.** v0.6 revises v0.5 under tasks T41-T50
+(approved by the research lead on 2026-12-27; evidence in `docs/followup_results_T41_T46.md`; readiness report
+`docs/readiness_report_v0.6.md`; draft statistical plan `docs/drafts/T48_heldout_statistical_plan_DRAFT.md`; v0.5 is archived
+verbatim in `docs/protocol_versions/protocol_public_benchmark_v0.5.md`). v0.5 revised v0.4 under tasks T31-T40
+(evidence in `docs/followup_results_T31_T37.md`; v0.4 is archived verbatim in
 `docs/protocol_versions/protocol_public_benchmark_v0.4.md`). v0.4 revised v0.3 under tasks T21-T30 (evidence in
 `docs/followup_results_T21_T27.md`); v0.3 revised v0.2 under T12-T20,
 v0.2 revised v0.1 under T01-T07; see `NEXT_STEPS.md`. Readiness checklist for the locked
@@ -26,6 +29,11 @@ lock; the analysis code never does.
   file path) and of the environment pins (`configs/constraints.txt`, `configs/requirements-extra.txt`, `scripts/setup_env.sh`
   with the pinned upstream CineMA commit, `pyproject.toml`). A new or changed analysis dependency, or a changed pin, refuses
   the run; schema-2 locks are refused. Third-party packages are fixed by the pins, not hashed file by file.
+- **Runtime and optional analyses (v0.6, T46; tested on synthetic fixtures only):** the run is also refused if any installed
+  package differs from an exact pin in the environment files (hashing the pin files alone cannot detect a drifted
+  environment). Optional analyses (the instability measures of section 6) are disabled unless the lock enables them by name
+  and records the sha256 of their specification files and of the import closure of their scripts; drift in either refuses the
+  run, and an absent or disabled analysis is never run. Enabling one is a separate lead decision (D-instability-locked).
 - **Input verification (v0.3, T14):** after the lock check and before any inference, every unpacked patient folder is compared
   file by file (sha256) with the kept members of its locked source zip (images, masks, Info.cfg); a missing (partial), altered or
   extra (stale) file refuses the run. A patient without a folder is unpacked afresh into a new folder and verified. An existing
@@ -83,11 +91,13 @@ lock; the analysis code never does.
   (D-geometry-findings (a)); the setting used is recorded in the run manifest.
 - **Targeted repeatability (v0.5, T34; prespecified, 13 selected pairs x 5 repeats x 2 settings):** the pairs that had varied
   vary within one session too (10 of 13 not fully repeatable), and PyTorch's deterministic settings did not remove it. Size:
-  at most 0.27 EF points, 0.44 ml and 0.4 g; never in an ED/ES reference frame; partly through sub-voxel (<= 0.003 mm)
-  movement of the pass-2 window. Because deterministic settings do not give bit-identical results on this machine, the
+  at most 0.27 EF points, 0.44 ml and 0.4 g (observed maxima, not tolerances). Corrected by T41 (native-grid comparison of
+  all repeat pairs): differences reach the ED/ES reference frames in every comparison whose pass-2 window moved (by
+  <= 0.003 mm; 22 of 130 comparisons, 4 of 13 pairs, both settings), and all volume/EF variation came from those 4 pairs;
+  with an unchanged window no reference frame differed (108 comparisons). Because deterministic settings do not give bit-identical results on this machine, the
   locked run cannot rely on bit-identical re-runs. Proposed for the lead (not adopted): keep the official settings, run once,
-  save all predictions, and describe differences below 0.3 EF points / 0.5 ml between runs as within the observed run-to-run
-  range of this machine; never re-run to change a result.
+  save all predictions, report the observed run-to-run range of this machine beside results (an observed maximum on selected
+  pairs, not a validated tolerance), and never re-run to change a result.
 
 ## 4. Outcomes (per patient, per checkpoint, per reference set)
 Primary (E): LV, RV and myocardial Dice at ED and ES; RV EF error (prediction - reference, percentage points) against each reference.
@@ -174,6 +184,16 @@ the masks on their own grid. ED/ES = the dataset's frames (reference phases); au
   worst of the four 10 mm shifts per checkpoint and seeds aggregated as the mean of |change|; recurrence = seeds above a
   threshold (two of three observed); thresholds (5 / 10 EF points; 10 / 20 / 30 ml; 10 / 20 / 30 g) are exploratory. Spread is
   reported, never only the mean. LV mass is included (ED, 1.05 g/ml, model grid).
+- **Statistical plan (v0.6, T48; draft):** estimands, patient-level paired bootstrap uncertainty, missingness, multiplicity and
+  the separation of development and held-out analyses are drafted in `docs/drafts/T48_heldout_statistical_plan_DRAFT.md`.
+  It is not part of this protocol until the lead approves it; where it conflicts with this section, this section applies.
+- **Shift-only scores, phase regimes and held-out-seed setting (v0.6, T42-T45; development results only):** the specification
+  `docs/qc_scores_spec_T42_T45.md` (committed before computation) adds shift-only scores that exclude the baseline (Q1-Q4),
+  crop effects at fixed baseline automatic frames (S1_BF), the seed-pair EF difference (Q5) and simple reference-free
+  baselines (predicted EDV, predicted EF). On the pilot, correlations with error shrank when score and outcome came from
+  different checkpoints, and the simple baselines matched the candidates in some groups (T44-T45). If the optional analysis is
+  ever approved for the held-out cohort, the held-out-seed setting is proposed as its primary setting and the simple
+  baselines as mandatory comparators; no thresholds.
 - **Reference-independent instability (v0.5, T36; exploratory; only if separately approved for the locked cohort):** the
   measures, phases, seed aggregation, missingness and evaluation are fixed in `docs/instability_measures_spec_T36.md` (committed
   before any evaluation). No expert mask or reference value enters a measure. On the pilot they are development results only
@@ -269,6 +289,10 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
    analysis and are not an independent evaluation (v0.5, T33); ten previously examined patients (ACDC in-domain for one family);
    one 5 mm stack and no real 8 mm stack (8 mm results are synthetic or simulated); repeatability on nine pairs that happened not
    to include any pair that varied in T10; all thresholds exploratory; about 200 descriptive correlations without correction.
+4. Proposed defaults kept in v0.6: the official preprocessing and inference (section 3) are unchanged and remain the proposed
+   defaults for the locked run; no preprocessing change is proposed from the geometry, repeatability or instability findings.
+   Optional QC/instability analysis on the held-out patients stays pending a separate approval (D-instability-locked) and
+   would need new inference (shift conditions), which also needs approval.
 
 ## Change log
 - 0.1 (2026-12-25): first draft.
@@ -294,3 +318,11 @@ already downloaded; 40 ACDC zips ~1 GB (estimate).
   (T34, section 3); reference-independent instability measures specified for optional, separately approved use (T36, section
   6). v0.4 archived verbatim in `docs/protocol_versions/`. Unresolved: D-geometry-findings (a) tolerance / settings, (b)
   coverage; D-acdc-source; D-refined-labels-permission; D-instability-locked. Not approved, not locked.
+- 0.6 (2026-12-27, draft for review): T34 repeatability statement corrected after a native-grid comparison of all repeat pairs:
+  differences reach the ED/ES frames whenever the pass-2 window moves; observed maxima are not tolerances (T41, section 3);
+  runtime-versus-pin check and optional-analysis gating in the lock (T46, section 0); shift-only scores, phase regimes,
+  held-out-seed setting and simple baselines specified and evaluated on the pilot as development results (T42-T45, section 6);
+  draft held-out statistical plan referenced (T48); official preprocessing and inference kept as proposed defaults (notes).
+  v0.5 archived verbatim in `docs/protocol_versions/`. Unresolved: D-protocol-v0.2 (final approval), D-geometry-findings (a)
+  run-to-run reporting / settings, (b) coverage; D-acdc-source; D-refined-labels-permission; D-instability-locked. Not
+  approved, not locked.

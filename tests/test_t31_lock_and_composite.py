@@ -1,6 +1,7 @@
 """T31: lock covers every result-affecting analysis module; composite flag in the standard summaries. Synthetic data only;
 synthetic locks only (the real configs/public_benchmark_lock.json is never created here)."""
 
+import importlib.metadata
 import importlib.util
 import json
 from pathlib import Path
@@ -33,7 +34,8 @@ def _root(tmp_path):
         "src/cinepipe/deep.py": "g = 1\n",
         "src/cinepipe/unused.py": "h = 2\n",
         "docs/protocol_public_benchmark.md": "protocol\n",
-        "configs/constraints.txt": "torch==1\n",
+        # T46: pins are now compared with the running environment, so the fixture pins the installed pytest version
+        "configs/constraints.txt": f"pytest=={importlib.metadata.version('pytest')}\n",
         "configs/seg_acdc_sax_0.yaml": "checkpoint:\n  revision: abc\n  sha256: h\n",
     }
     from cinepipe.benchmark_lock import PREPROCESSING_FILES, SCORING_FILES

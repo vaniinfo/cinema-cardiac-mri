@@ -83,6 +83,8 @@ The locked 50-patient run unpacks its own files from `data/raw/acdc/testing_rema
 | Targeted repeatability (T34; prespecified in `docs/repeatability_prespec_T34.md`) | Completed 2026-12-27 (inference only, 130 runs) | `"$PY" -I scripts/repeatability_targeted.py` |
 | Instability measures (T36) and evaluation (T37) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/instability_measures.py --t10 runs/<T10 run>`; `"$PY" -I scripts/instability_vs_error.py --t36 runs/<T36 run>` |
 | Study design diagram and figures (T39) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/study_figures.py --t32 .. --t37 .. --publish` |
+| Native-grid repeat comparison (T41) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/t34_native_comparison.py --t34 runs/<T34 run>` |
+| Shift-only scores, phase regimes, held-out seeds (T42-T45; spec 05871ff) | Completed 2026-12-27 (no inference) | `"$PY" -I scripts/qc_scores.py --t10 runs/<T10 run> --t36 runs/<T36 run>` |
 | Full 50-patient ACDC benchmark | Planned; refused by the code until the current protocol draft is approved and the research lead creates `configs/public_benchmark_lock.json` (protocol, cohort, code, checkpoint, reference and analysis-definition hashes) | `"$PY" -I scripts/public_benchmark.py --set locked` |
 | Controlled geometry experiments with the model | Planned | Protocol section 9 |
 | Blinded physician review | Design only | `docs/physician_review_design.md` |

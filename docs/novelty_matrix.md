@@ -132,4 +132,15 @@ A non-systematic, abstract-level search was made (T35, `docs/literature_stabilit
 | T3 / RQ3 failure detection | Still **defer**; candidate signal specified | Uncertainty-based cardiac QC is published (Ng 2023, Sander 2020, Robinson 2019, Fournel 2021). Perturbation instability against volume or EF error (not Dice) was not found for cine MRI (closest: Zhang X 2022, echocardiography). T37 is development-set evidence only. |
 | Re-run repeatability | New sub-finding, low importance on its own | T34: within-session non-repeatability survives PyTorch deterministic settings on this machine; tiny in size. Training-time non-determinism is published (Zhuang 2022); inference-time not found in this search. |
 
-Before any novelty wording: full texts of the key papers and a MICCAI / STACOM / MIDL search (proposal P-literature-fulltext).
+Before any novelty wording: full texts of the key papers and a MICCAI / STACOM / MIDL search (done in T47, see the next revision).
+
+## Revision 2026-12-27 (T47 full-text check, after T41-T45)
+
+Full texts were read where open (`docs/literature_fulltext_T47.md`; access level per paper is stated there; Zhang X 2022 and
+Fournel 2021 remain ABSTRACT ONLY; Ayhan & Berens 2018 TITLE ONLY).
+
+| Topic | Change | Reason |
+|---|---|---|
+| T11 measurement stability | Unchanged: **low for the general idea; specifics [A] crop-shift EF instability of released cardiac checkpoints and [B] slice-count rounding / edge planes not found** | Full texts confirm Wang 2019 used flip/rotation/scale (not translation) and Dice-level evaluation; Ng 2023 used noise/blur/deformation. Not found is not evidence of novelty. |
+| T3 / RQ3 failure detection | **Lowered further; defer** | Cardiac QC against Dice/HD is well established (Robinson, Mehrtash, Galati, Ng). Instability against EF error in cine MRI not found in peer-reviewed work, but a December 2026 preprint (Iyer & Stough, arXiv:2612.32263, mainly echo, with ACDC) reports correlated errors across segmentation models and negligible test-time-augmentation effect on EF error. Our own T44: correlations shrink when score and outcome come from different checkpoints, and simple baselines (predicted EDV/EF) match the candidates in some groups (T45). |
+| Re-run repeatability | Unchanged, low importance; corrected by T41 | GPU non-determinism is a known issue (Renard 2020, snippet only). T41: run-to-run differences reach the measured frames through tiny pass-2 window moves. |

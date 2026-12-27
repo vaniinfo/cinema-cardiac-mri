@@ -123,7 +123,7 @@ Wall time 508 s (official) and 487 s (deterministic); median inference 6.9 s and
 | Repeat-vs-repeat-1 comparisons identical | 28 of 52 | 33 of 52 |
 | Comparisons where the pass-2 window moved (by at most 0.003 mm) | 11 | 7 |
 | Differing comparisons with an unchanged window: max voxels / max frames | 96 / 2 | 123 / 1 |
-| Comparisons differing in an ED or ES reference frame (same window) | 0 | 0 |
+| Comparisons differing in an ED or ES reference frame, model grid, same window only (41 / 45 of 52; moved-window comparisons were NOT assessed here: see T41 correction) | 0 | 0 |
 | Lowest Dice vs repeat 1 at the reference frames (native grid) | 0.996 | 0.996 |
 | Largest range across repeats: LV EF / RV EF (points) | 0.16 / 0.27 | 0.16 / 0.27 |
 | Largest range: LV EDV / RV EDV / RV ESV (ml); LV mass (g) | 0.40 / 0.43 / 0.44; 0.40 | same |
@@ -134,7 +134,7 @@ Wall time 508 s (official) and 487 s (deterministic); median inference 6.9 s and
 
 Reading, by the table fixed in advance:
 - **Row "repeats differ from each other" applies.** Within-session non-repeatability exists on this machine for these pairs.
-  Its size here is at most 0.27 EF points, 0.44 ml and 0.4 g, equal to the noise floor seen in T10.
+  Its size here is at most 0.27 EF points, 0.44 ml and 0.4 g, equal to the largest run-to-run difference seen in T10.
 - **Row "deterministic repeats also differ" applies.** PyTorch's deterministic settings did not remove it. Our study cannot say
   where it comes from. It shows up in two ways: (a) different masks from an identical window, and (b) a slightly different
   first-pass mask that moves the second-pass window centre by a few thousandths of a millimetre, so the whole second-pass input
@@ -149,9 +149,32 @@ Reading, by the table fixed in advance:
 Selection bias, stated in advance: these pairs were chosen because they had varied, so 10 of 13 varying says nothing about
 how often other pairs vary. The 77 pairs that did not vary in T10 were not repeated.
 
-Consequence for the noise floor used elsewhere: unchanged at 0.27 EF points (T36/T37 used it). Differences below about
-0.3 EF points or 0.5 ml between two runs of the same pipeline should not be interpreted on this machine. This is an observed
-maximum on 13 selected pairs, not a validated tolerance.
+Consequence for the reference value used elsewhere: the largest observed run-to-run EF difference stays 0.27 EF points
+(T36/T37 print it beside each distribution). It is an observed maximum on 13 selected pairs on one machine, not a validated
+tolerance, and no threshold for "ignorable" differences follows from it. (Corrected by T41; the earlier sentence said such
+differences "should not be interpreted", which treated the maximum as a tolerance.)
+
+**Correction (T41, 2026-12-27).** The T34 summary computed "reference frames differing" only for comparisons whose model
+window was unchanged. For moved-window comparisons the value was undefined and was then counted as "not differing", which
+produced the statement "never in an ED/ES reference frame". T41 restored all saved repeats to the native (scan) grid with
+the pipeline's own nearest-neighbour restoration and compared all 10 pairs of the 5 repeats for every pair and setting at the
+dataset ED and ES frames (frame indices only; reference masks not used). Run `runs/<..._t34_native_comparison_T41>`, script
+`scripts/t34_native_comparison.py`; 130 of 130 expected comparisons per setting, 0 repeat files missing, 0 undefined Dice
+values.
+
+| Stratum (per setting; official and deterministic identical here) | Comparisons (pairs) | Differ at ED or ES | Max voxels differing at ED or ES (native) | Lowest Dice, ED/ES | Identical over all frames |
+|---|---|---|---|---|---|
+| Model window unchanged | 108 (13) | 0 | 0 | 1.000 | 69 official / 76 deterministic |
+| Model window moved (by at most 0.003 mm) | 22 (4) | 22 (all, at both ED and ES) | 69 | 0.996 | 0 |
+
+- Every comparison in which the window moved differed at both reference frames. Where the window was unchanged, differences
+  were confined to 1-2 non-reference frames.
+- All measurement variation came from the 4 pairs in which some repeat's window moved: in the other 9 pairs every volume, EF
+  and mass range was 0. In the 4 pairs: LV EF range up to 0.16, RV EF 0.27 points; LV EDV 0.40, RV EDV 0.43, RV ESV 0.44
+  ml; LV mass 0.40 g (EF changed in 4 of 4 pairs).
+- Interpretation: on this machine, run-to-run variation reaches the measured frames through tiny pass-2 window moves, which
+  re-sample the whole input. This is an observation on 4 selected pairs, not a mechanism test. The observed maxima are not
+  tolerances.
 
 ## T35: literature (non-systematic, abstracts only)
 

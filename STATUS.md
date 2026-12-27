@@ -1,6 +1,6 @@
 # STATUS (public)
 
-Last updated: 2026-12-27 (after tasks T31-T40). Research prototype; nothing here is clinically validated.
+Last updated: 2026-12-27 (after tasks T41-T50). Research prototype; nothing here is clinically validated.
 
 This is the public status of the repository. Independent clinical evaluation is a research objective; any clinical work is
 recorded only outside this repository (for the project team: `private/STATUS_PRIVATE.md`, not part of this repository).
@@ -166,7 +166,9 @@ evaluation (T33).
 - **Targeted repeatability (T34; prespecified and pushed before the run; 130 inferences, 0 failures, about 17 min GPU).**
   - 10 of the 13 pairs that had varied before also varied within one session, with PyTorch's standard AND deterministic
     settings.
-  - The differences were small: at most 0.27 EF points, 0.44 ml and 0.4 g, never in the ED/ES frames used for measurement.
+  - The differences were small: at most 0.27 EF points, 0.44 ml and 0.4 g (observed maxima, not tolerances).
+  - Corrected by T41: they DO reach the ED/ES frames used for measurement whenever the model window moved slightly (4 of
+    13 pairs, every such comparison); with an unchanged window they did not.
   - Both earlier masks reappeared among the repeats, so the earlier difference was ordinary run-to-run variation.
   - Deterministic settings are not enough to make re-runs identical on this machine. Selection bias: these pairs were chosen
     because they had varied.
@@ -179,6 +181,41 @@ evaluation (T33).
   separate decision.
 - **Drafts (T38-T40).** Manuscript outline and Methods draft (`docs/drafts/`); study design diagram and aggregate figures;
   protocol **v0.5 draft, unapproved and unlocked**; readiness checklist updated.
+
+### Follow-ups T41-T50, corrections and protocol v0.6 draft (2026-12-27; approved by the research lead; no inference)
+
+Results: `docs/followup_results_T41_T46.md`. Only saved outputs of the ten pilot patients (a development set) and synthetic
+fixtures were used.
+
+- **Repeatability statement corrected (T41).** The saved T34 repeats were compared again, this time on the scan grid: all 10
+  pairs of the 5 repeats, for every pair and both settings (130 of 130 comparisons per setting; none missing).
+  - When the model's crop window did not move (108 comparisons), the measured ED/ES frames never differed.
+  - When the window moved by a few thousandths of a millimetre (22 comparisons, 4 of 13 pairs), they always differed:
+    up to 69 voxels, lowest Dice 0.996.
+  - All volume and EF variation came from those 4 pairs.
+  - T34 had said differences were "never in the ED/ES frames". That was wrong; it is now corrected everywhere it appeared.
+  - Observed maxima are no longer worded as tolerances.
+- **New candidate warning scores, specified before computing (T42-T45; spec 05871ff pushed first).**
+  - Built from the four crop-shifted predictions only: EF range, SD, mean pairwise difference, mask disagreement.
+  - Measured under three phase rules. The automatically chosen ED/ES frame switched in 53-66 of 120 shift conditions per
+    family, usually by one frame.
+  - Each seed was held out in turn. When the score and the error come from different checkpoints, the link with EF error
+    shrinks (e.g. ACDC RV: rho 0.82 -> mean 0.37).
+  - Simple scores (the predicted EDV or EF itself) were as strongly related to error as any instability score in some
+    groups.
+  - No threshold and no winner. No QC claim follows.
+- **Lock (T46).** The locked run is also refused if installed package versions differ from the pins. Optional analyses
+  (instability) run only if the lock enables them with matching specification and code hashes. Tested on synthetic
+  fixtures; no real lock exists.
+- **Literature (T47).** Full texts were read where open (access level recorded per paper). Cardiac QC against Dice is well
+  established. Instability against EF error in cine MRI was not found in peer-reviewed work. A December 2026 preprint
+  (mainly echo) reports that segmentation models share their EF errors and that test-time augmentation barely changes them.
+  The failure-detection topic is lowered further.
+- **Drafts (T48-T50).**
+  - Held-out statistical plan (draft): `docs/drafts/T48_heldout_statistical_plan_DRAFT.md`.
+  - Revised Introduction and Methods, with pending results left blank: `docs/drafts/T49_manuscript_intro_methods_DRAFT.md`.
+  - Protocol **v0.6 draft, unapproved and unlocked** (v0.5 archived): `docs/protocol_public_benchmark.md`.
+  - Readiness report: `docs/readiness_report_v0.6.md`.
 
 ### Repository preparation for public release (2026-12-26)
 
@@ -201,14 +238,15 @@ evaluation (T33).
 ## Decisions pending (research lead)
 
 Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
-1. D-protocol-v0.2: review protocol v0.5 (draft), the readiness checklist and the pilot evidence. Approval, lock creation and the
+1. D-protocol-v0.2: review protocol v0.6 (draft), the T48 statistical plan draft, the readiness report and the pilot evidence. Approval, lock creation and the
    locked run (T11) are separate decisions.
 2. D-geometry-findings:
-   - a reporting tolerance for run-to-run differences (T34: deterministic settings do not remove them; proposed < 0.3 EF
-     points / 0.5 ml), or first locate their source (proposal P-nondeterminism-source);
+   - how to report run-to-run differences (T34/T41: deterministic settings do not remove them; they reach the measured
+     frames through tiny window moves; the observed maxima are not tolerances); P-nondeterminism-source is deferred;
    - whether the coverage findings (T22, T32) need protocol or preprocessing action.
 3. D-acdc-source: what to do while the ACDC server stays down (including whether to send the T29 draft).
-4. D-instability-locked: whether to apply the T36 measures unchanged to the 40 locked patients (exploratory, secondary).
+4. D-instability-locked: whether to apply the frozen instability measures (T36, T42) to the 40 locked patients (optional,
+   exploratory; needs new shift inference; held-out-seed setting proposed as primary).
 5. D-refined-labels-permission and D-license.
 
 ## Limitations
@@ -216,10 +254,14 @@ Listed with their IDs in `NEXT_STEPS.md` ("Open decisions"):
 - No result here is a clinical measurement. Model EF/volumes are not compared with normal ranges.
 - Agreement between CineMA checkpoints is not accuracy; they share an architecture and pre-training.
 - Public-data results come from ten ACDC patients and are exploratory; these patients are a development set (T33).
-- Re-runs on this GPU are not always bit-identical, even with deterministic settings (T34; at most 0.27 EF points observed).
+- Re-runs on this GPU are not always bit-identical, even with deterministic settings (T34; at most 0.27 EF points observed on
+  selected pairs; T41: reaches the measured frames when the crop window moves). Observed maxima, not tolerances.
+- Instability-error relations are many uncorrected correlations on 10 development patients; part of them reflects predictions
+  shared by score and outcome (T44).
 
 ## Next step
 
-See `NEXT_STEPS.md`. Stopped for independent review after T31-T40 (2026-12-27). The locked run needs the data (T08 paused),
+See `NEXT_STEPS.md`. Stopped for independent review after T41-T50 (2026-12-27). The locked run needs the data (T08 paused),
 an approved final protocol and a lead-created lock. No training, clinical work, downloads, lock creation, external
-correspondence or access to the 40 locked cases happened in this step; T08 stays paused and T11 blocked.
+correspondence, new inference or access to the 40 locked cases happened in this step; T08 stays paused, T11 blocked and
+P-nondeterminism-source deferred.

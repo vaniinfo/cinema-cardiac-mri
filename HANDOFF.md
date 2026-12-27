@@ -1,4 +1,4 @@
-# Handoff (public, updated 2026-12-27, after T31-T40)
+# Handoff (public, updated 2026-12-27, after T41-T50)
 
 Read `CLAUDE.md` (including its "Session workflow"), then `STATUS.md`, `NEXT_STEPS.md` (task tracker: proposed,
 approved, in progress, completed, deferred; open decisions) and `docs/research_topics.md`. If `private/HANDOFF_PRIVATE.md` exists on your machine, read it too: it holds the
@@ -38,7 +38,17 @@ project team's local handoff (not in this repository).
   - manuscript outline/Methods draft (T38), design diagram and figures (T39), protocol v0.5 draft and checklist (T40).
 
   Results: `docs/followup_results_T31_T37.md`; figures `docs/figures/T39/`.
-- `docs/protocol_public_benchmark.md` is **v0.5, draft for review** (v0.4 archived in `docs/protocol_versions/`). Not approved, not locked. Readiness:
+- T41-T50 (2026-12-27, lead-approved; no inference):
+  - native-grid comparison of all T34 repeat pairs; the T34 "never at ED/ES frames" statement corrected everywhere (T41);
+  - shift-only scores, phase regimes, held-out-seed rotation and simple baselines (T42-T45; spec 05871ff pushed before
+    computing; `scripts/qc_scores.py`);
+  - lock: runtime-vs-pin check and optional-analysis gating (T46);
+  - full-text literature check (T47, `docs/literature_fulltext_T47.md`);
+  - held-out statistical plan draft (T48), revised Introduction/Methods draft (T49), protocol v0.6 draft and readiness
+    report (T50).
+
+  Results: `docs/followup_results_T41_T46.md`.
+- `docs/protocol_public_benchmark.md` is **v0.6, draft for review** (v0.5 and v0.4 archived in `docs/protocol_versions/`). Not approved, not locked. Readiness:
   `docs/benchmark_readiness_checklist.md`.
 - Paused (lead decision 2026-12-26): `scripts/fetch_acdc_testing.py` (T08, 40 remaining ACDC test patients). The official server
   was unreachable on every attempt on 2026-12-25/26. Do not retry until the lead says so; no other source without approval
@@ -53,20 +63,26 @@ project team's local handoff (not in this repository).
 
 ## Decisions waiting for the research lead
 (IDs as in `NEXT_STEPS.md`.)
-1. D-protocol-v0.2: review the v0.4 draft, the readiness checklist and the pilot evidence; approval, lock and T11 are separate.
-2. D-geometry-findings: reporting tolerance for run-to-run differences (T34: deterministic settings do not remove them) or
-   first locate the source (P-nondeterminism-source); coverage findings (T22, T32).
+1. D-protocol-v0.2: review the v0.6 draft, the T48 statistical plan draft and `docs/readiness_report_v0.6.md`; approval, lock
+   and T11 are separate.
+2. D-geometry-findings: how run-to-run differences are reported (observed range beside results, not a tolerance; T34/T41)
+   and whether to keep official settings (P-nondeterminism-source is deferred); coverage findings (T22, T32).
 3. D-acdc-source: while the ACDC server stays down; the T29 drafts are NOT sent and must not be sent without approval.
-4. D-instability-locked (T36 measures on the locked set or not), D-refined-labels-permission and D-license.
+4. D-instability-locked (frozen T36/T42 measures on the locked set or not; needs new shift inference), D-refined-labels-permission
+   and D-license.
 
 ## Cautions
 - Pilot numbers (10 cases) are implementation checks on previously seen cases, not results. ACDC is in-domain for the ACDC family.
 - Re-running inference on the GPU is not always bit-identical (T10: at most 0.44 ml / 0.27 EF points at the reference frames);
-  do not interpret differences below that. T27 found 9 other pairs fully repeatable; T34 found 10 of the 13 varying pairs
-  vary within one session even with PyTorch deterministic settings (at most 0.27 EF points / 0.44 ml / 0.4 g).
+  these are observed maxima, not tolerances. T27 found 9 other pairs fully repeatable; T34 found 10 of the 13 varying pairs
+  vary within one session even with PyTorch deterministic settings (at most 0.27 EF points / 0.44 ml / 0.4 g); T41 showed
+  the differences reach the ED/ES frames whenever the pass-2 window moves slightly (4 of 13 pairs).
 - The ten pilot patients are held out from training but NOT from us (development set); never call pilot results an
   independent evaluation (T33).
-- The lock is schema 3: any change to a module imported by the benchmark scripts or to the version pins refuses the locked run.
+- The lock is schema 3: any change to a module imported by the benchmark scripts or to the version pins refuses the locked run;
+  so does an installed package that differs from its pin (T46). Optional analyses never run unless the lock enables them.
+- Instability scores share predictions with the error they are compared with unless the held-out-seed setting is used (T44);
+  simple baselines (predicted EDV/EF) must be reported beside them (T45).
 - MONAI (imported by CineMA) sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` at import in every run.
 - The coverage wording "drops one end slice" was imprecise; see T22 (both rounding directions lose the last 5 mm).
 - Public tables suppress groups with fewer than 3 patients; per-patient files are named LOCAL_* and stay in `runs/`.

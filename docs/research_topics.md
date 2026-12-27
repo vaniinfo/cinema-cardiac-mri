@@ -111,6 +111,10 @@ validated. Last revised 2026-12-27 (T35-T37: topics 3 and 11 updated; earlier: T
   - LV mass moves by at most about 10 g (T26);
   - run-to-run repeatability: T27 (9 pairs identical) and T34 (10 of 13 previously varying pairs vary within one session,
     even with deterministic settings; at most 0.27 EF points / 0.44 ml).
+- **Update 2026-12-27 (T41-T47):** run-to-run differences reach the measured frames when the pass-2 window moves (T41;
+  observed maxima, not tolerances). Instability-error correlations shrink when score and outcome come from different
+  checkpoints, and simple baselines (predicted EDV/EF) match the candidates in some groups (T42-T45, development data). The
+  full-text literature check (T47) lowers the failure-detection topic further; see `docs/novelty_matrix.md`.
 - **Update 2026-12-27 (T35-T37):** shift sensitivity of CNNs and test-time augmentation as uncertainty are published (T35,
   abstract-level). A specification of reference-independent instability measures was fixed before evaluation (T36). On the
   ten development patients, crop instability correlated positively with expert-reference error in 6 of 6 family-ventricle

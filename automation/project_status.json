@@ -10,8 +10,8 @@
   },
   "updated": "2026-12-27",
   "research_phase": {
-    "id": "followups-T31-T40-review-checkpoint",
-    "description": "Lead-approved tasks T31-T40 done on synthetic data and the ten public ACDC pilot cases (a development set), original labels: lock schema 3 with analysis-code closure and environment pins plus composite flag in standard summaries (T31); full-plane end-slice tracing (T32, synthetic); voting explanation corrected, pilot vs locked cohort distinguished (T33); prespecified targeted repeatability of the 13 varying pairs (T34, only new inference); literature note (T35); reference-independent instability measures specified before evaluation and evaluated descriptively (T36-T37); manuscript outline/Methods draft (T38); design diagram and figures (T39); protocol v0.5 draft and readiness checklist (T40). Stopped for independent review."
+    "id": "followups-T41-T50-review-checkpoint",
+    "description": "Lead-approved tasks T41-T50 done without new inference, on saved outputs of the ten public ACDC pilot patients (a development set) and synthetic fixtures: T34 repeats compared on the native grid and the 'never at ED/ES frames' statement corrected (T41); shift-only scores, phase regimes, held-out-seed rotation and simple baselines specified before computing and evaluated descriptively (T42-T45); runtime-vs-pin and optional-analysis lock checks (T46); full-text literature check (T47); held-out statistical plan draft (T48); manuscript Introduction/Methods revision (T49); protocol v0.6 draft and readiness report (T50). Stopped for independent review. Protocol unapproved and unlocked."
   },
   "completed_milestones": [
     {
@@ -82,7 +82,12 @@
     {
       "id": "M14-followups-T31-T40",
       "date": "2026-12-27",
-      "summary": "T31-T40: lock covers analysis-code import closure and pins; composite flag in summaries (reproduces T21); edge-centred model slice of 15/19 x 5 mm stacks usually part zero/part copy and restored to the last native slice; voting explanation corrected; 10 of 13 previously varying pairs vary within one session even with deterministic settings (<= 0.27 EF points / 0.44 ml, never at ED/ES frames); crop instability correlated positively with reference error in 6/6 groups on the development set (hypothesis-generating); protocol v0.5 draft (unapproved, unlocked). docs/followup_results_T31_T37.md"
+      "summary": "T31-T40: lock covers analysis-code import closure and pins; composite flag in summaries (reproduces T21); edge-centred model slice of 15/19 x 5 mm stacks usually part zero/part copy and restored to the last native slice; voting explanation corrected; 10 of 13 previously varying pairs vary within one session even with deterministic settings (<= 0.27 EF points / 0.44 ml; the original 'never at ED/ES frames' was wrong for moved windows, corrected by T41); crop instability correlated positively with reference error in 6/6 groups on the development set (hypothesis-generating); protocol v0.5 draft (unapproved, unlocked). docs/followup_results_T31_T37.md"
+    },
+    {
+      "id": "M15-followups-T41-T50",
+      "date": "2026-12-27",
+      "summary": "T41-T50 (no inference): run-to-run differences reach the ED/ES frames whenever the pass-2 window moves (22 of 130 comparisons, 4 of 13 pairs; all measurement variation from those pairs); observed maxima not tolerances; shift-only scores and held-out-seed rotation: instability-error correlations shrink when score and outcome come from different checkpoints, simple baselines match in some groups; lock refuses runtime drift from pins and gates optional analyses; full-text literature check lowers the failure-detection topic; statistical plan draft; protocol v0.6 draft (unapproved, unlocked). docs/followup_results_T41_T46.md"
     }
   ],
   "approved_tasks": [
@@ -110,11 +115,11 @@
   "pending_decisions": [
     {
       "id": "D-protocol-v0.2",
-      "question": "Review protocol v0.5 (draft), the readiness checklist and the pilot evidence (T10, T16-T18, T21-T37); approval, lock creation and T11 are separate decisions."
+      "question": "Review protocol v0.6 (draft), the T48 statistical plan draft, docs/readiness_report_v0.6.md and the pilot evidence (T10, T16-T18, T21-T45); approval, lock creation and T11 are separate decisions."
     },
     {
       "id": "D-geometry-findings",
-      "question": "(a) reporting tolerance for run-to-run differences: T34 showed within-session non-repeatability (10 of 13 selected pairs, <= 0.27 EF points / 0.44 ml) that deterministic settings do not remove; or first locate its source (P-nondeterminism-source); (b) coverage findings T22/T32: any protocol or preprocessing action?"
+      "question": "(a) how to report run-to-run differences: T34/T41 showed within-session non-repeatability (10 of 13 selected pairs, <= 0.27 EF points / 0.44 ml observed, reaching ED/ES frames when the pass-2 window moves) that deterministic settings do not remove; proposal: official settings, run once, report the observed range (not a tolerance); P-nondeterminism-source deferred; (b) coverage findings T22/T32: any protocol or preprocessing action?"
     },
     {
       "id": "D-acdc-source",
@@ -126,7 +131,7 @@
     },
     {
       "id": "D-instability-locked",
-      "question": "Apply the T36 instability measures unchanged to the 40 locked patients (exploratory, secondary), or not at all?"
+      "question": "Apply the frozen instability measures (T36, T42-T45) to the 40 locked patients as an optional exploratory analysis enabled in the lock, or not at all? Needs new shift inference (~3 GPU h) and its own approval; held-out-seed setting proposed as primary."
     },
     {
       "id": "D-refined-labels-permission",
@@ -235,12 +240,24 @@
       "data": "aggregate of T32 and T37",
       "script": "scripts/study_figures.py",
       "status": "complete"
+    },
+    {
+      "id": "20261227_101743_t34_native_comparison_T41",
+      "data": "public (saved T34 predictions)",
+      "script": "scripts/t34_native_comparison.py",
+      "status": "complete; no inference"
+    },
+    {
+      "id": "20261227_102120_qc_scores_T42_T45",
+      "data": "public (saved T10 predictions and T36 outputs, original labels)",
+      "script": "scripts/qc_scores.py",
+      "status": "complete; descriptive; no inference"
     }
   ],
   "tests": {
     "command": "\"$PY\" -m pytest -q",
     "data": "synthetic only",
-    "last_result": "224 passed",
+    "last_result": "241 passed",
     "last_run": "2026-12-27",
     "privacy_check": "passed (scripts/privacy_check.py --all)"
   },
@@ -260,22 +277,24 @@
     "No basal-slice rule is imposed; published guidance states there is no consensus.",
     "Not clinically validated; outputs are not clinical measurements.",
     "T21-T27 evidence: ten previously examined patients; one 5 mm stack, no real 8 mm stack; repeatability subset excluded every pair that varied in T10; thresholds exploratory; many uncorrected descriptive correlations.",
-    "T31-T37 evidence: the ten pilot patients are a development set (held out from training, not from us); GPU re-runs not bit-identical even with deterministic settings (<= 0.27 EF points observed on selected pairs); instability-error correlations are 38 uncorrected, non-independent correlations on 10 patients; literature check abstract-only."
+    "T31-T37 evidence: the ten pilot patients are a development set (held out from training, not from us); GPU re-runs not bit-identical even with deterministic settings (<= 0.27 EF points observed on selected pairs); instability-error correlations are 38 uncorrected, non-independent correlations on 10 patients; literature check abstract-only.",
+    "T41-T45 evidence: run-to-run maxima are observed on selected pairs on one machine, not tolerances; instability-error relations are many uncorrected, non-independent correlations on 10 development patients and partly reflect predictions shared by score and outcome; literature check non-systematic, some papers abstract-only."
   ],
   "next_recommended_actions": [
-    "Independent review of T31-T40 (docs/followup_results_T31_T37.md, docs/figures/T39/, protocol v0.5 draft, readiness checklist, docs/drafts/T38_manuscript_outline_methods_DRAFT.md).",
-    "Lead decisions D-protocol-v0.2, D-geometry-findings (tolerance; P-nondeterminism-source), D-instability-locked and D-acdc-source.",
-    "Clarify refined-label permissions before any RV reference result is published (T29 draft available, not sent)."
+    "Independent review of T41-T50 (docs/followup_results_T41_T46.md, docs/literature_fulltext_T47.md, docs/drafts/T48_heldout_statistical_plan_DRAFT.md, docs/drafts/T49_manuscript_intro_methods_DRAFT.md, protocol v0.6 draft, docs/readiness_report_v0.6.md).",
+    "Lead decisions D-protocol-v0.2, D-geometry-findings, D-instability-locked, D-acdc-source, D-refined-labels-permission and D-license."
   ],
   "task_tracker": "NEXT_STEPS.md",
   "proposed_tasks": [
     {
-      "id": "P-repeat-varying-pairs",
+      "id": "P-research-topics",
       "status": "proposed, not approved"
-    },
+    }
+  ],
+  "deferred_tasks": [
     {
-      "id": "P-stability-literature",
-      "status": "proposed, not approved"
+      "id": "P-nondeterminism-source",
+      "status": "deferred by lead decision 2026-12-27"
     }
   ]
 }
